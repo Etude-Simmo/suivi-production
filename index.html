@@ -229,7 +229,8 @@ function purgeOF(code){
     const f=$('offrm').contentWindow;if(f&&typeof f.renderOFRegistry==='function')f.renderOFRegistry();
   }catch(e){}
 }
-function loadOF(){if(ofLoaded){syncOF();return}ofLoaded=true;$('offrm').onload=()=>syncOF();$('offrm').srcdoc=new TextDecoder().decode(Uint8Array.from(atob(OF_B64),c=>c.charCodeAt(0)))}
+const ofHome=()=>{const f=$('offrm').contentWindow;if(f&&typeof f.switchTab==='function')f.switchTab('import')};
+function loadOF(){if(ofLoaded){syncOF();ofHome();return}ofLoaded=true;$('offrm').onload=()=>{syncOF();ofHome()};$('offrm').srcdoc=new TextDecoder().decode(Uint8Array.from(atob(OF_B64),c=>c.charCodeAt(0)))}
 const show=()=>{const l=location.hash==='#livraisons', o=location.hash==='#of', cur=o?'#of':l?'#livraisons':'#production';
   $('deliv').hidden=!l;$('newp').hidden=l||o;$('bar').hidden=l||o;$('list').hidden=l||o;$('ofpage').hidden=!o;$('backup').style.display=o?'none':'';if(o)loadOF();
   for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.hash===cur);
