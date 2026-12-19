@@ -259,13 +259,13 @@ function purgeOF(code){
     const f=$('offrm').contentWindow;if(f&&typeof f.renderOFRegistry==='function')f.renderOFRegistry();
   }catch(e){}
 }
-let ROLE='admin';
+let ROLE='operateur',roleReady=false;
 function applyRole(){const op=ROLE!=='admin';document.body.classList.toggle('role-op',op);
   try{const fd=$('offrm').contentDocument;if(fd&&fd.body)fd.body.classList.toggle('role-op',op)}catch(e){}
-  if(op&&location.hash!=='#of')location.hash='#of'}
+  if(roleReady&&op&&location.hash!=='#of')location.hash='#of'}
 const ofHome=()=>{const f=$('offrm').contentWindow;if(f&&typeof f.switchTab==='function')f.switchTab('import')};
 function loadOF(){if(ofLoaded){syncOF();ofHome();return}ofLoaded=true;$('offrm').onload=()=>{syncOF();ofHome();applyRole()};$('offrm').srcdoc=new TextDecoder().decode(Uint8Array.from(atob(OF_B64),c=>c.charCodeAt(0)))}
-const show=()=>{if(ROLE!=='admin'&&location.hash!=='#of'){location.hash='#of';return}const l=location.hash==='#livraisons', o=location.hash==='#of', u=location.hash==='#users', cur=u?'#users':o?'#of':l?'#livraisons':'#production';$('userspage').hidden=!u;if(u&&window.loadUsers)window.loadUsers();
+const show=()=>{if(roleReady&&ROLE!=='admin'&&location.hash!=='#of'){location.hash='#of';return}const l=location.hash==='#livraisons', o=location.hash==='#of', u=location.hash==='#users', cur=u?'#users':o?'#of':l?'#livraisons':'#production';$('userspage').hidden=!u;if(u&&window.loadUsers)window.loadUsers();
   $('deliv').hidden=!l;$('newp').hidden=l||o||u;$('bar').hidden=l||o||u;$('list').hidden=l||o||u;$('ofpage').hidden=!o;$('backup').style.display=o||u?'none':'';if(o)loadOF();
   for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.hash===cur);
   const T={'#production':['Production','Suivi des projets, articles et opérations en atelier'],'#livraisons':['Livraisons','Délais et livraisons par client'],'#of':['Ordres de fabrication','OF PR-FO-07 générés à partir des projets validés'],'#users':['Utilisateurs','Profils d’accès : administrateur ou opérateur']}[cur];
@@ -503,9 +503,9 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
   async function loadRole(){
     try{const {data:{session}}=await sb.auth.getSession();if(!session)return;
       const {data:r,error}=await sb.from('user_roles').select('role').eq('user_id',session.user.id).maybeSingle();
-      ROLE=error?'admin':(r?.role==='admin'?'admin':'operateur');
-    }catch(e){ROLE='admin'}
-    $('roleb').textContent=ROLE==='admin'?'Administrateur':'Opérateur';applyRole();show();
+      ROLE=!error&&r?.role==='admin'?'admin':'operateur';var roleErr=error?' (rôles non configurés dans Supabase)':'';
+    }catch(e){ROLE='operateur';var roleErr=' (rôle illisible)'}
+    roleReady=true;$('roleb').textContent=(ROLE==='admin'?'Administrateur':'Opérateur')+(roleErr||'');applyRole();show();
   }
   window.loadUsers=async()=>{
     const box=$('ulist'), msg=$('umsg');msg.textContent='';
@@ -532,7 +532,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
       refresh();
     }).subscribe();
   }
-  function stop(){started=false;ROLE='admin';applyRole();col=null;data={};$('list').textContent='';if(channel){sb.removeChannel(channel);channel=null}}
+  function stop(){started=false;ROLE='operateur';roleReady=false;col=null;data={};$('list').textContent='';if(channel){sb.removeChannel(channel);channel=null}}
   sb.auth.onAuthStateChange((ev,session)=>{
     main.hidden=!session;$('auth').hidden=!!session;
     if(session)setTimeout(start);else setTimeout(stop);
