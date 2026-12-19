@@ -171,6 +171,16 @@ function syncOF(manual){
   if(m&&(manual||r.created||r.updated))m.textContent=r.created+' OF créé(s), '+r.updated+' mis à jour depuis les projets.';
 }
 let ofLoaded=false;
+function purgeOF(code){
+  code=String(code||'').trim();if(!code||Object.values(data).some(p=>String(p.code||'').trim()===code))return;
+  const RK='simmo_pr_fo_07_of_registry',base='simmo_pr_fo_07_v12_data_',own=o=>String(o.code||String(o.ofNo||'').split('-')[0]).trim()===code;
+  try{let reg=[];try{reg=JSON.parse(localStorage.getItem(RK)||'[]')}catch(_){}
+    reg.filter(own).forEach(o=>localStorage.removeItem(base+o.ofNo));
+    for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(base+code+'-'))localStorage.removeItem(k)}
+    localStorage.setItem(RK,JSON.stringify(reg.filter(o=>!own(o))));
+    const f=$('offrm').contentWindow;if(f&&typeof f.renderOFRegistry==='function')f.renderOFRegistry();
+  }catch(e){}
+}
 function loadOF(){if(ofLoaded){syncOF();return}ofLoaded=true;$('offrm').onload=()=>syncOF();$('offrm').srcdoc=new TextDecoder().decode(Uint8Array.from(atob(OF_B64),c=>c.charCodeAt(0)))}
 const show=()=>{const l=location.hash==='#livraisons', o=location.hash==='#of', cur=o?'#of':l?'#livraisons':'#production';
   $('deliv').hidden=!l;$('newp').hidden=l||o;$('bar').hidden=l||o;$('list').hidden=l||o;$('ofpage').hidden=!o;$('backup').style.display=o?'none':'';if(o)loadOF();
@@ -257,7 +267,7 @@ function render(){
     rf.onchange=()=>reload(id,rf.files[0]);re.append(rf);d.append(re);
     const del=el('button','Supprimer le projet','del');
     del.onclick=async()=>{ if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Cliquer encore pour supprimer';return}
-      try{ if(col) await col.doc(id).delete(); delete data[id];render() }catch(e){say('Suppression refusée.')} };
+      try{ if(col) await col.doc(id).delete(); const code=data[id]?.code;delete data[id];purgeOF(code);render() }catch(e){say('Suppression refusée.')} };
     d.append(del);g.box.append(d);
   }
 }
@@ -327,7 +337,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
     $('backup').hidden=false;document.querySelector('#f button').disabled=false;
     load();
     channel=sb.channel('projects').on('postgres_changes',{event:'*',schema:'public',table:'projects'},pl=>{
-      if(pl.eventType==='DELETE')delete data[pl.old.id];else data={...data,[pl.new.id]:pl.new.data};
+      if(pl.eventType==='DELETE'){const code=data[pl.old.id]?.code;delete data[pl.old.id];purgeOF(code)}else data={...data,[pl.new.id]:pl.new.data};
       refresh();
     }).subscribe();
   }
