@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposition — tableau Production</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#1e293b;--mute:#64748b;--line:#e2e8f0;--teal:#00A19A;--navy:#1d2530;--ok:#059669;--okbg:#d1fae5;--wip:#b45309;--wipbg:#fef3c7;--late:#e11d48;--latebg:#ffe4e6;--todo:#94a3b8;--todobg:#f1f5f9}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px}
+h1{font-size:22px;margin:0 0 4px}p.sub{color:var(--mute);margin:0 0 16px}
+.note{background:#e6f7f6;border:1px solid #92dcd8;border-radius:12px;padding:10px 14px;margin-bottom:16px;color:#005450}
+.proj{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.05);overflow:hidden;margin-bottom:16px}
+.ph{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ph b{font-size:16px}.ph .meta{color:var(--mute);font-size:13px}
+.bar{flex:1 1 180px;height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}
+.tag{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700}.tag.late{background:var(--latebg);color:var(--late)}.tag.ok{background:var(--okbg);color:var(--ok)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:#f8fafc}
+.tools button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;cursor:pointer}.tools button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+table{width:100%;border-collapse:collapse}th{background:var(--navy);color:#fff;font-size:12px;font-weight:700;text-align:left;padding:8px 10px;position:sticky;top:0}
+td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:middle}tr.row{cursor:pointer}tr.row:hover td{background:#f8fafc}
+.of{font-weight:700;white-space:nowrap}.art b{display:block}.art small{color:var(--mute)}
+.mat{display:inline-flex;gap:6px;align-items:center;font-size:12px;background:#f1f5f9;border-radius:8px;padding:2px 8px}.mat.ready{background:var(--okbg);color:var(--ok)}
+.flow{display:flex;flex-wrap:wrap;gap:4px}
+.st{display:inline-flex;flex-direction:column;align-items:center;min-width:66px;padding:4px 8px;border-radius:10px;font-size:11px;font-weight:700;line-height:1.25;border:1px solid transparent}
+.st span{font-weight:500;font-size:11px}
+.st.todo{background:var(--todobg);color:var(--todo);border-color:#e2e8f0}.st.wip{background:var(--wipbg);color:var(--wip)}.st.ok{background:var(--okbg);color:var(--ok)}.st.over{background:var(--latebg);color:var(--late)}
+.hrs{white-space:nowrap;font-weight:700}.hrs small{display:block;color:var(--mute);font-weight:500}.hrs.over{color:var(--late)}
+.due{white-space:nowrap}.due.late{color:var(--late);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);padding:10px 16px}
+.legend .st{min-width:0;flex-direction:row;gap:4px}
+/* drawer */
+#dr{position:fixed;inset:0;background:rgba(20,26,34,.45);display:none;justify-content:flex-end;z-index:9}#dr.open{display:flex}
+#dr section{background:#fff;width:min(460px,100%);height:100%;overflow:auto;padding:18px 20px;box-shadow:-8px 0 24px rgba(0,0,0,.15)}
+#dr h2{margin:0;font-size:18px}#dr .x{float:right;font-size:20px;border:0;background:none;cursor:pointer}
+.op{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}.op h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grid label{font-size:11px;color:var(--mute);display:grid;gap:2px}
+input,select{font:inherit;font-size:13px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;width:100%}
+@media(max-width:760px){.hide-s{display:none}}
+</style></head><body><div class="wrap">
+<h1>Proposition : nouvel affichage du tableau Production</h1>
+<p class="sub">Maquette interactive avec des données d'exemple. Cliquez sur une ligne pour ouvrir sa fiche.</p>
+<div class="note"><b>L'idée :</b> une ligne par article, lisible d'un coup d'œil. Les 16 colonnes actuelles deviennent un parcours d'étapes coloré (Matière → CNC → Conventionnel → Tournage → Ajustement → Sous-traitance → Contrôle → Livraison). Toute la saisie (heures réelles, états, dates) se fait dans une fiche qui s'ouvre à droite. Des filtres rapides montrent seulement ce qui est en cours, en retard ou à faire.</div>
+<div id="app"></div>
+</div>
+<div id="dr"><section id="drs"></section></div>
+<script>
+{
+const P={code:'26110105',name:'Projet exemple — Station de marquage',client:'Client A',due:'2026-12-27',late:false};
+const S=(s,r,e)=>({s,r,e});
+const A=[
+ {of:'001',name:'Plaque support',qty:1,mat:'ALU',ready:true,ops:{CNC:S('ok',4.5,4),Ajust:S('ok',1,1)},stt:S('wip','Anodisation · envoyé'),ctrl:'todo',liv:'todo',due:'2026-12-22'},
+ {of:'002',name:'Bride de fixation',qty:1,mat:'ALU',ready:true,ops:{CNC:S('ok',1.2,1.5),Ajust:S('wip',0.3,0.5)},stt:S('todo','Anodisation'),ctrl:'todo',liv:'todo',due:'2026-12-22'},
+ {of:'003',name:'Entretoise',qty:2,mat:'ALU',ready:true,ops:{CNC:S('wip',1.1,3),Ajust:S('todo',0,1)},stt:S('todo','Anodisation'),ctrl:'todo',liv:'todo',due:'2026-12-18'},
+ {of:'004',name:'Axe guidage',qty:1,mat:'XC48',ready:false,ops:{CNC:S('todo',0,1),Tour:S('todo',0,1.5),Ajust:S('todo',0,0.5)},stt:S('todo','Brunissage'),ctrl:'todo',liv:'todo',due:'2026-12-24'},
+ {of:'005',name:'Capot',qty:1,mat:'POM C noir',ready:true,ops:{CNC:S('ok',3.5,3),Ajust:S('ok',0.5,0.5)},stt:null,ctrl:'ok',liv:'ok',due:'2026-12-20'},
+ {of:'006',name:'Tôle de protection',qty:2,mat:'Tôle noire',ready:true,ops:{},stt:S('ok','Peinture RAL 7035 · reçu'),ctrl:'ok',liv:'wip',due:'2026-12-20'}
+];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today='2026-12-19';
+const lab={todo:'À faire',wip:'En cours',ok:'Fait'};
+const opChip=(k,o)=>{const over=o.r>o.e&&o.e>0;return `<span class="st ${over&&o.s!=='todo'?'over':o.s}">${k}<span>${o.r||0} / ${o.e} h</span></span>`};
+const chip=(k,s,t)=>`<span class="st ${s}">${k}<span>${esc(t||lab[s])}</span></span>`;
+const tot=a=>Object.values(a.ops).reduce((t,o)=>(t.r+=o.r,t.e+=o.e,t),{r:0,e:0});
+const status=a=>a.liv==='ok'?'done':(Object.values(a.ops).some(o=>o.s==='wip')||a.stt?.s==='wip'?'wip':'todo');
+const isLate=a=>a.due<today&&a.liv!=='ok';
+let f='all';
+function render(){
+ const done=A.filter(a=>a.liv==='ok').length, pct=Math.round(A.reduce((t,a)=>{const o=Object.values(a.ops);const n=o.length+(a.stt?1:0)+2;const d=o.filter(x=>x.s==='ok').length+(a.stt?.s==='ok'?1:0)+(a.ctrl==='ok'?1:0)+(a.liv==='ok'?1:0);return t+d/n},0)/A.length*100);
+ const lateN=A.filter(isLate).length;
+ const rows=A.filter(a=>f==='all'||(f==='late'?isLate(a):f==='wip'?status(a)==='wip':f==='todo'?status(a)==='todo':status(a)==='done'));
+ const T=A.reduce((t,a)=>{const x=tot(a);t.r+=x.r;t.e+=x.e;return t},{r:0,e:0});
+ document.getElementById('app').innerHTML=`<div class="proj">
+ <div class="ph"><b>${P.code} · ${esc(P.name)}</b><span class="meta">${esc(P.client)} · délai ${P.due.split('-').reverse().join('/')}</span>
+ <div class="bar" title="${pct} %"><i style="width:${pct}%"></i></div><b>${pct} %</b>
+ <span class="meta">Heures : <b>${T.r.toFixed(1)}</b> / ${T.e.toFixed(1)} h</span>${lateN?`<span class="tag late">${lateN} article(s) en retard</span>`:''}<span class="tag ok">${done}/${A.length} livrés</span></div>
+ <div class="tools">${[['all','Tous ('+A.length+')'],['wip','En cours'],['todo','À faire'],['late','En retard'],['done','Livrés']].map(([k,t])=>`<button data-f="${k}" class="${f===k?'on':''}">${t}</button>`).join('')}</div>
+ <div style="overflow-x:auto"><table><thead><tr><th>N° OF</th><th>Article</th><th class="hide-s">Matière</th><th>Parcours</th><th>Heures</th><th>Besoin</th></tr></thead><tbody>
+ ${rows.map((a,i)=>{const t=tot(a);return `<tr class="row" data-i="${A.indexOf(a)}"><td class="of">${P.code}-${a.of}</td>
+ <td class="art"><b>${esc(a.name)}</b><small>Qté ${a.qty}</small></td>
+ <td class="hide-s"><span class="mat ${a.ready?'ready':''}">${esc(a.mat)} ${a.ready?'✓ prête':'· à commander'}</span></td>
+ <td><div class="flow">${Object.entries(a.ops).map(([k,o])=>opChip(k,o)).join('')}${a.stt?chip('STT',a.stt.s,a.stt.r):''}${chip('Contrôle',a.ctrl)}${chip('Livraison',a.liv)}</div></td>
+ <td class="hrs ${t.r>t.e&&t.e?'over':''}">${t.r.toFixed(1)} h<small>est. ${t.e.toFixed(1)} h</small></td>
+ <td class="due ${isLate(a)?'late':''}">${a.due.split('-').reverse().slice(0,2).join('/')}${isLate(a)?'<br>en retard':''}</td></tr>`}).join('')}
+ </tbody></table></div>
+ <div class="legend">${chip('Gris','todo','à faire')}${chip('Orange','wip','en cours')}${chip('Vert','ok','fait')}<span class="st over">Rouge<span>réel &gt; estimé</span></span></div></div>`;
+}
+function openDr(i){const a=A[i];
+ const opt=(v)=>['todo','wip','ok'].map(s=>`<option ${s===v?'selected':''}>${lab[s]}</option>`).join('');
+ document.getElementById('drs').innerHTML=`<button class="x" id="cl" aria-label="Fermer">✕</button><h2>${P.code}-${a.of} · ${esc(a.name)}</h2><p class="sub">Qté ${a.qty} · ${esc(a.mat)}</p>
+ ${Object.entries(a.ops).map(([k,o])=>`<div class="op"><h3>${k}<span>est. ${o.e} h</span></h3><div class="grid"><label>Heures réelles<input type="number" value="${o.r}"></label><label>État<select>${opt(o.s)}</select></label><label>Début réel<input type="date"></label></div></div>`).join('')}
+ ${a.stt?`<div class="op"><h3>Sous-traitance<span>${esc(a.stt.r)}</span></h3><div class="grid"><label>Avancement<select><option>À envoyer</option><option>Envoyé</option><option>En cours</option><option>Reçu</option></select></label></div></div>`:''}
+ <div class="op"><h3>Contrôle & livraison</h3><div class="grid"><label>État contrôle<select>${opt(a.ctrl)}</select></label><label>Rapport<select><option>À faire</option><option>Fait</option></select></label><label>Livraison réelle<input type="date"></label></div></div>
+ <p class="sub" style="margin-top:14px">Dans l'application, ces champs enregistreraient directement dans Supabase, comme aujourd'hui.</p>`;
+ document.getElementById('dr').classList.add('open');document.getElementById('cl').focus();}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){f=b.dataset.f;render();return}
+ const r=e.target.closest('tr.row');if(r){openDr(+r.dataset.i);return}
+ if(e.target.id==='cl'||e.target.id==='dr')document.getElementById('dr').classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('dr').classList.remove('open')});
+render();
+}
+</script></body></html>
