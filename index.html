@@ -132,7 +132,7 @@ progress{accent-color:var(--blue)}
 @media(max-width:700px){.cmp .hs{display:none}.dgrid{grid-template-columns:minmax(0,1fr)}}
 
 #roleb{display:block;text-align:center;color:#94a3b8;font-size:12px;margin-bottom:-6px}
-body.role-op #side nav a[href="#production"],body.role-op #side nav a[href="#livraisons"],body.role-op #newp,body.role-op .del,body.role-op #backup,body.role-op #bar,body.role-op #list,body.role-op #deliv{display:none!important}
+body.role-op #side nav a[href="#production"],body.role-op #newp,body.role-op .del,body.role-op #backup,body.role-op #bar,body.role-op #list{display:none!important}
 
 body.role-op .admin-only{display:none!important}
 .ucard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
@@ -259,13 +259,13 @@ function purgeOF(code){
     const f=$('offrm').contentWindow;if(f&&typeof f.renderOFRegistry==='function')f.renderOFRegistry();
   }catch(e){}
 }
-let ROLE='operateur',roleReady=false;
+let ROLE='operateur',roleReady=false;const OPOK=['#of','#livraisons'];
 function applyRole(){const op=ROLE!=='admin';document.body.classList.toggle('role-op',op);
   try{const fd=$('offrm').contentDocument;if(fd&&fd.body)fd.body.classList.toggle('role-op',op)}catch(e){}
-  if(roleReady&&op&&location.hash!=='#of')location.hash='#of'}
+  if(roleReady&&op&&!OPOK.includes(location.hash))location.hash='#of'}
 const ofHome=()=>{const f=$('offrm').contentWindow;if(f&&typeof f.switchTab==='function')f.switchTab('import')};
 function loadOF(){if(ofLoaded){syncOF();ofHome();return}ofLoaded=true;$('offrm').onload=()=>{syncOF();ofHome();applyRole()};$('offrm').srcdoc=new TextDecoder().decode(Uint8Array.from(atob(OF_B64),c=>c.charCodeAt(0)))}
-const show=()=>{if(roleReady&&ROLE!=='admin'&&location.hash!=='#of'){location.hash='#of';return}const l=location.hash==='#livraisons', o=location.hash==='#of', u=location.hash==='#users', cur=u?'#users':o?'#of':l?'#livraisons':'#production';$('userspage').hidden=!u;if(u&&window.loadUsers)window.loadUsers();
+const show=()=>{if(roleReady&&ROLE!=='admin'&&!OPOK.includes(location.hash)){location.hash='#of';return}const l=location.hash==='#livraisons', o=location.hash==='#of', u=location.hash==='#users', cur=u?'#users':o?'#of':l?'#livraisons':'#production';$('userspage').hidden=!u;if(u&&window.loadUsers)window.loadUsers();
   $('deliv').hidden=!l;$('newp').hidden=l||o||u;$('bar').hidden=l||o||u;$('list').hidden=l||o||u;$('ofpage').hidden=!o;$('backup').style.display=o||u?'none':'';if(o)loadOF();
   for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.hash===cur);
   const T={'#production':['Production','Suivi des projets, articles et opérations en atelier'],'#livraisons':['Livraisons','Délais et livraisons par client'],'#of':['Ordres de fabrication','OF PR-FO-07 générés à partir des projets validés'],'#users':['Utilisateurs','Profils d’accès : administrateur ou opérateur']}[cur];
