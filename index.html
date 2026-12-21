@@ -800,6 +800,7 @@ const GL={meth:'Méthodistes',op:'Opérateurs'};
 const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 const fr=x=>String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0');
 const adm=()=>ROLE==='admin';
+const wno=x=>{const t=new Date(Date.UTC(x.getFullYear(),x.getMonth(),x.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)};
 let M=new Date();M=new Date(M.getFullYear(),M.getMonth(),1);
 const eq=()=>{const e=window.EQ||(window.EQ={});e.people??={meth:['OMAR','MONEAM','AHMED TRIKI'],op:['Nizar','ANIS','Yahya','AMIN','Sanad','HASSEN','MALEK','HAMOUDA','AHMED AWAY']};e.weeks??={};e.obs??={};e.sign??={};return e};
 let saveT=null;const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>window.saveEquipes&&window.saveEquipes(),600)};
@@ -811,7 +812,7 @@ function renderEq(){const box=q('#eq-out');if(!box)return;const e=eq(),mk=iso(M)
   q('#eq-month').textContent=M.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
   let h='<div class="eq-card"><table><thead><tr><th>Semaine</th>'+POSTES.map(([p,l,t])=>`<th>${l}<small>${t}</small></th>`).join('')+'</tr></thead><tbody>';
   weeks().forEach(([w,mon,sat],i)=>{const used=inWeek(w),all=[...e.people.meth,...e.people.op],free=all.filter(n=>!used[n]);
-    h+=`<tr><td class="wk"><b>S${i+1}</b><small>du ${fr(mon)} au ${fr(sat)}</small>${i?`<div class="eq-edit"><button type="button" class="eq-btn" data-copy="${w}" style="margin-top:8px;font-size:11px;padding:4px 8px">Copier S${i}</button></div>`:''}</td>`;
+    h+=`<tr><td class="wk"><b>S${wno(mon)}</b><small>du ${fr(mon)} au ${fr(sat)}</small><div class="eq-edit"><button type="button" class="eq-btn" data-copy="${w}" style="margin-top:8px;font-size:11px;padding:4px 8px">Copier S${wno(new Date(+mon-7*864e5))}</button></div></td>`;
     for(const [p,,,gs] of POSTES){h+='<td>';
       for(const g of gs){const L=(e.weeks[w]?.[p]?.[g])||[];
         h+=`<div class="eq-grp">${GL[g]} <span class="eq-cnt">(${L.length})</span></div><div class="eq-chips">`+L.map(n=>`<span class="eq-chip ${g}">${esc(n)}<button type="button" class="eq-edit" title="Retirer" data-rm="${w}|${p}|${g}|${esc(n)}">×</button></span>`).join('')+
