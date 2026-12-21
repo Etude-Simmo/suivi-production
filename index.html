@@ -333,7 +333,7 @@ const show=()=>{if(roleReady&&ROLE!=='admin'&&!OPOK.includes(location.hash)){loc
 window.addEventListener('hashchange',show);show();
 $('drx').onclick=closeArt;$('dr').onclick=e=>{if(e.target.id==='dr')closeArt()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer)closeArt()});
 function render(){
-  keep();clearTimeout(pullT);pullT=setTimeout(()=>pullMachinesFromOF(),1500);setTimeout(()=>{if(drawer&&!$('dr').contains(document.activeElement))drawArt()});
+  keep();clearTimeout(pullT);pullT=setTimeout(()=>{pullMachinesFromOF();window.syncPlanDates&&window.syncPlanDates()},1500);setTimeout(()=>{if(drawer&&!$('dr').contains(document.activeElement))drawArt()});
   deliveries();if(location.hash==='#of')syncOF();if(location.hash==='#planification'&&window.renderPlan&&!document.querySelector('#pl-pan:not([hidden])'))window.renderPlan();
   const list=$('list');list.textContent='';
   const all=Object.entries(data).sort((a,b)=>(a[1].client||'').localeCompare(b[1].client||'','fr',{sensitivity:'base'})||a[1].due.localeCompare(b[1].due));
@@ -441,7 +441,7 @@ const fmtH=n=>String(Math.round(n*10)/10).replace('.',',');
 function stepChip(name,st,sub){const c=el('span',null,'stp '+st);c.append(el('b',name),el('small',sub));return c}
 function compact(id,p,arts){
   const wrap=el('div',null,'cmp'), t=el('table'), hr=t.createTHead().insertRow(), body=t.createTBody();
-  ['N° OF','Article','Matière','Machine CNC','Parcours','Heures','Fin réelle'].forEach((x,i)=>{const th=el('th',x);if(i===2||i===6)th.className='hs';hr.append(th)});
+  ['N° OF','Article','Matière','Machine CNC','Parcours','Heures','Début planifié','Fin réelle'].forEach((x,i)=>{const th=el('th',x);if(i===2||i===7)th.className='hs';hr.append(th)});
   const today=new Date().toISOString().slice(0,10);
   for(const [k,a] of arts){
     const tr=body.insertRow();tr.className='crow';tr.tabIndex=0;tr.setAttribute('role','button');tr.setAttribute('aria-label','Ouvrir la fiche '+a.name);
@@ -462,7 +462,7 @@ function compact(id,p,arts){
     fl.append(stepChip('Livraison',a.liv==='Livré'?'ok':a.liv==='Prêt à livrer'?'wip':a.liv==='STB'?'stb':'todo',a.liv||'À faire'));
     tr.insertCell().append(fl);
     const tot=sum([a]), hc=tr.insertCell();hc.className='chrs'+(tot.e&&tot.r>tot.e?' late':'');hc.append(el('b',fmtH(tot.r)+' h'),el('small','est. '+fmtH(tot.e)+' h'));
-    const dc=tr.insertCell();dc.className='hs';dc.textContent=a.dates?.end?a.dates.end.split('-').reverse().join('/'):'—';
+    const pc=tr.insertCell();pc.textContent=a.dates?.plan?a.dates.plan.split('-').reverse().join('/'):'—';const dc=tr.insertCell();dc.className='hs';dc.textContent=a.dates?.end?a.dates.end.split('-').reverse().join('/'):'—';
     const go=()=>openArt(id,k);tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
   }
   wrap.append(t);
@@ -694,6 +694,7 @@ function renderPlan(){
   const cd=q('#pl-cd');if(sl!=null){cd.scrollLeft=sl;cd.scrollTop=st}else cd.scrollLeft=Math.max(0,X(NOW())-(isH()?30*ZH:7*Z()));
 }
 window.renderPlan=renderPlan;
+window.syncPlanDates=()=>{if(!adm())return;for(const [id,p] of Object.entries(data))for(const [k,a] of Object.entries(p.articles||{})){if(!a.plan)continue;const first=Object.values(a.plan).map(x=>x&&x.s).filter(Boolean).sort()[0]||'';if(first&&first!==(a.dates?.plan||''))save(id,k,{dates:{plan:first}})}};
 const keepScroll=fn=>{const cd=q('#pl-cd');fn();if(cd&&q('#pl-cd'))q('#pl-cd').scrollLeft=cd.scrollLeft};
 function setBtns(){document.querySelectorAll('#pl-vw button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));document.querySelectorAll('#pl-zm button').forEach(b=>b.classList.toggle('on',b.dataset.z===ZM))}
 document.querySelectorAll('#pl-vw button').forEach(b=>b.onclick=()=>{V=b.dataset.v;try{localStorage.setItem('planV',V)}catch(e){}setBtns();q('#pl-out').innerHTML='';renderPlan()});
@@ -705,7 +706,8 @@ q('#pl-fc').onchange=q('#pl-fm').onchange=()=>renderPlan();setBtns();
 const og=(l,arr,sel)=>{const g=document.createElement('optgroup');g.label=l;arr.forEach(m=>g.appendChild(new Option(m,m)));sel.appendChild(g)};
 og('CNC',MC,q('#pl-fm'));og('Conventionnel',MV,q('#pl-fm'));
 for(let i=0;i<24;i++)q('#pl-psh').add(new Option(i+' h',i));for(let i=0;i<60;i+=5){q('#pl-psm').add(new Option(String(i).padStart(2,'0')+' min',i));q('#pl-pdm').add(new Option(String(i).padStart(2,'0')+' min',i))}
-function store(t,patch){save(t.id,t.k,{plan:{[t.op]:patch}})}
+function store(t,patch){const pl={...(t.a.plan||{}),[t.op]:{...(t.a.plan?.[t.op]||{}),...patch}},first=Object.values(pl).map(x=>x&&x.s).filter(Boolean).sort()[0]||'';
+  save(t.id,t.k,{plan:{[t.op]:patch},dates:{plan:first}})}
 q('#pl-out').addEventListener('click',e=>{const a=e.target.closest('.pl-add');if(a&&adm()){openPan(TASKS[a.dataset.t]);return}
   const dh=e.target.closest('.pl-dh.we');if(dh&&adm()){const day=ds(+dh.dataset.n),c=cal(),ov=new Set(c.ov||[]);ov.has(day)?ov.delete(day):ov.add(day);c.ov=[...ov].sort();keepScroll(renderPlan);window.savePlanCal&&window.savePlanCal()}});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('#planpage .pl-bar');if(!b||!adm())return;const t=TASKS[b.dataset.t];if(!t)return;
