@@ -627,7 +627,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
 </script>
 <script>
 (()=>{
-const MC=['Hartford','VF2','VF4','Wannan'],MV=['Rectifieuse','Fraiseuse','Perceuse','Tour'];
+const MC=['Hartford','VF2','VF4','Wannan'],MV=['Rectifieuse','Fraiseuse','Tour'];
 const PLOPS={cnc:'CNC',conv:'Conventionnel',tour:'Tour'},DEFM={conv:'Fraiseuse',tour:'Tour'};
 const q=s=>document.querySelector(s),mod=(a,b)=>((a%b)+b)%b,esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const monday=dt=>{const x=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());x.setDate(x.getDate()-mod(x.getDay()-1,7));return x};
@@ -742,7 +742,7 @@ function upd(){const r=sched(q('#pl-ps').value||iso(new Date()),q('#pl-psh').val
 ['#pl-ps','#pl-psh','#pl-psm','#pl-ph','#pl-pdm'].forEach(s=>q(s).oninput=q(s).onchange=upd);
 function openPan(t){if(!t)return;cur=t;q('#pl-pt').textContent=t.of+' · '+t.a.name;
   q('#pl-pp').textContent=PLOPS[t.op]+' · '+(t.p.client||'')+' · livraison prévue '+String(t.p.due||'').split('-').reverse().join('/')+(t.est?' · estimé '+Math.round(t.est*10)/10+' h':'')+(t.r?' · réalisé '+t.r+' h':'');
-  pm.length=0;if(t.cv)MV.forEach(m=>pm.add(new Option(m,m)));else{pm.add(new Option('— à choisir —',''));MC.forEach(m=>pm.add(new Option(m,m)));if(t.m&&!MC.includes(t.m))pm.add(new Option(t.m,t.m))}
+  pm.length=0;if(t.cv){MV.forEach(m=>pm.add(new Option(m,m)));if(t.m&&!MV.includes(t.m))pm.add(new Option(t.m+' (retirée)',t.m))}else{pm.add(new Option('— à choisir —',''));MC.forEach(m=>pm.add(new Option(m,m)));if(t.m&&!MC.includes(t.m))pm.add(new Option(t.m,t.m))}
   pm.value=t.m||'';let s=t.s,sh=t.sh,sm=t.sm||0;if(!s){let g=Math.ceil(NOW()*12)/12;Object.values(TASKS).forEach(o=>{if(o.id===t.id&&o.k===t.k&&o.s&&o!==t)g=Math.max(g,S(o).g1)});const mm=Math.round(g*60);s=ds(Math.floor(mm/1440));sh=Math.floor(mod(mm,1440)/60);sm=mod(mm,60)}
   const dm=Math.round(t.h*60);q('#pl-ps').value=s;q('#pl-psh').value=sh;q('#pl-psm').value=Math.round(sm/5)*5%60;q('#pl-ph').value=Math.floor(dm/60);q('#pl-pdm').value=Math.round(dm%60/5)*5%60;q('#pl-rm').hidden=!t.s;upd();q('#pl-pan').hidden=false}
 q('#pl-pc').onclick=()=>q('#pl-pan').hidden=true;
