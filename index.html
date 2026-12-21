@@ -212,8 +212,8 @@ body.role-op .admin-only{display:none!important}
 <div class="pl-note" id="pl-todo"></div>
 <div id="pl-out"></div>
 <div id="pl-pan" hidden><h3 id="pl-pt"></h3><p id="pl-pp"></p>
-<label>Début<span style="display:flex;gap:6px"><input type="date" id="pl-ps"><select id="pl-psh" style="width:90px"></select></span></label>
-<label>Durée (heures machine)<input type="number" id="pl-ph" min="1" step="1"></label>
+<label>Début<span style="display:flex;gap:6px"><input type="date" id="pl-ps"><select id="pl-psh" style="width:80px" aria-label="Heure"></select><select id="pl-psm" style="width:80px" aria-label="Minutes"></select></span></label>
+<label>Durée (heures machine)<span style="display:flex;gap:6px;align-items:center"><input type="number" id="pl-ph" min="0" step="1" aria-label="Heures"> h <select id="pl-pdm" style="width:90px" aria-label="Minutes"></select></span></label>
 <label>Fin calculée (hors heures fermées)<input id="pl-pe" readonly style="background:#f8fafc"></label>
 <label>Machine<select id="pl-pm"></select></label>
 <div class="pl-bt"><button type="button" class="sec" id="pl-pc">Annuler</button><button type="button" class="pri" id="pl-pok">Enregistrer</button></div>
@@ -620,32 +620,34 @@ const isH=()=>ZM==='h',Z=()=>+ZM,adm=()=>ROLE==='admin';
 const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 const d=s=>Math.round((new Date(s+'T00:00')-T0)/864e5),ds=n=>{const x=new Date(T0);x.setDate(x.getDate()+n);return iso(x)};
 const fd=n=>new Date(ds(n)+'T00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'});
-const fg=g=>fd(Math.floor(g/24))+' '+mod(g,24)+' h';
+const hm=x=>{const m=Math.round(x*60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')},fg=g=>{const m=Math.round(g*60);return fd(Math.floor(m/1440))+' '+hm(mod(m,1440)/60)},fh=x=>{const m=Math.round(x*60);return Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
 const cal=()=>window.PLCAL||(window.PLCAL={ov:[]});
 const isOv=n=>(cal().ov||[]).includes(ds(n));
 function open(g){const n=Math.floor(g/24),wd=mod(n,7),hr=mod(g,24);
   if((hr>=6&&isOv(n))||(hr<6&&isOv(n-1)))return true;
   if(wd==0)return hr>=6;if(wd<5)return true;if(wd==5)return hr<13;return false}
-function sched(s,sh,h){let g=d(s)*24+(+sh||0),n=0,guard=0;while(!open(g)&&guard++<500)g++;const g0=g,segs=[];let a=g;h=Math.max(1,Math.round(+h||1));
-  while(n<h&&guard++<20000){if(open(g)){n++;g++}else{segs.push([a,g]);while(!open(g)&&guard++<20000)g++;a=g}}segs.push([a,g]);return{g0,g1:g,segs}}
-const S=t=>SC[t.key]||(SC[t.key]=sched(t.s,t.sh,t.h));
+function sched(s,sh,h,sm){let g=(d(s)*24+(+sh||0))*60+(+sm||0),rem=Math.max(1,Math.round((+h||1)*60)),guard=0;const hr=()=>Math.floor(g/60),skip=()=>{while(!open(hr())&&guard++<2000)g=(hr()+1)*60};
+  skip();const g0=g,segs=[];let a=g;
+  while(rem>0&&guard++<20000){if(open(hr())){const c=Math.min(rem,(hr()+1)*60-g);g+=c;rem-=c}else{segs.push([a/60,g/60]);skip();a=g}}
+  segs.push([a/60,g/60]);return{g0:g0/60,g1:g/60,segs}}
+const S=t=>SC[t.key]||(SC[t.key]=sched(t.s,t.sh,t.h,t.sm));
 const NOW=()=>(Date.now()-T0)/36e5;
 function collect(){TASKS={};const list=[];
   for(const [id,p] of Object.entries(data)){const arts=Object.entries(p.articles||{}).sort((a,b)=>a[0].localeCompare(b[0]));
     for(const [k,a] of arts){for(const op of Object.keys(PLOPS)){if(!(op in (a.ops||{})))continue;
       const pl=a.plan?.[op]||{},est=estOf(a,op)||0,done=!!a.ops[op];
       const m=op==='cnc'?(pl.m||String(a.machCnc||'').split('+').map(x=>x.trim()).filter(Boolean).join('+')):(pl.m||DEFM[op]);
-      const t={key:id+'|'+k+'|'+op,id,k,op,p,a,arts,of:ofNum(p,a,k,arts),s:pl.s||null,sh:pl.sh??6,h:pl.h||Math.max(1,Math.round(est))||8,m,cv:op!=='cnc',done,r:Number(a.real?.[op])||0,est};
+      const t={key:id+'|'+k+'|'+op,id,k,op,p,a,arts,of:ofNum(p,a,k,arts),s:pl.s||null,sh:pl.sh??6,sm:pl.sm||0,h:pl.h||(est?Math.max(5/60,Math.round(est*12)/12):8),m,cv:op!=='cnc',done,r:Number(a.real?.[op])||0,est};
       TASKS[t.key]=t;list.push(t)}}}
   return list}
 const onM=(t,m)=>String(t.m||'').split('+').includes(m);
 function status(t){if(t.done)return'ok';const{g1}=S(t);if(g1>(d(t.p.due)+1)*24||g1<NOW())return'late';if(t.a.ts?.[t.op]==='IN PROGRESS'||t.r>0)return'wip';return'todo'}
 const W=()=>isH()?DAYS*24*ZH:DAYS*Z(),X=g=>isH()?g*ZH:g/24*Z();
 function bar(t,label,top){const{g0,g1,segs}=S(t);if(X(g1)<=0||X(g0)>=W())return'';const pc=Math.min(100,t.h?t.r/t.h*100:0),tp=top!=null?'top:'+top+'px;margin-top:0;':'';
-  const cls='pl-bar '+status(t)+(t.cv?' cv':''),tt=esc(t.of+' '+t.a.name+' · '+PLOPS[t.op]+' '+(t.m||'machine non affectée')+' · '+t.h+' h planifiées ('+t.r+' h réalisées)\n'+fg(g0)+' → '+fg(g1));
+  const cls='pl-bar '+status(t)+(t.cv?' cv':''),tt=esc(t.of+' '+t.a.name+' · '+PLOPS[t.op]+' '+(t.m||'machine non affectée')+' · '+fh(t.h)+' planifiées ('+t.r+' h réalisées)\n'+fg(g0)+' → '+fg(g1));
   let h='';segs.forEach(([a,b],i)=>{const x=Math.max(0,X(a)),w=Math.min(W(),X(b))-x;if(w<=0)return;
     if(i>0){const px=Math.max(0,X(segs[i-1][1]));h+=`<div class="pl-link" style="${top!=null?'top:'+(top+11)+'px':'top:50%'};left:${px}px;width:${x-px}px"></div>`}
-    h+=`<div class="${cls}" data-t="${esc(t.key)}" style="${tp}left:${x}px;width:${Math.max(4,w)}px" title="${tt}">${i==0?`<div class="pl-fill" style="width:${pc}%"></div><span><b class="pl-k">${t.op==='cnc'?'CNC':t.op==='tour'?'TOUR':'CONV'}</b>${esc(label)}${isH()?' · '+t.h+' h':''}</span>`:''}</div>`});return h}
+    h+=`<div class="${cls}" data-t="${esc(t.key)}" style="${tp}left:${x}px;width:${Math.max(4,w)}px" title="${tt}">${i==0?`<div class="pl-fill" style="width:${pc}%"></div><span><b class="pl-k">${t.op==='cnc'?'CNC':t.op==='tour'?'TOUR':'CONV'}</b>${esc(label)}${isH()?' · '+fh(t.h):''}</span>`:''}</div>`});return h}
 function wn(dt){const t=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)}
 function hdr(lbl){let h='';
   if(isH()){for(let n=0;n<DAYS;n++){const wd=mod(n,7),we=wd>=5,ov=isOv(n);
@@ -673,7 +675,7 @@ function renderPlan(){
       const cl=(p.client||'Sans client').trim();if(cl!==lc){lc=cl;h+=`<div class="pl-row pl-cli" style="height:30px"><div class="pl-lab">${esc(cl)}</div>${tl('',false)}</div>`}
       h+=`<div class="pl-row pl-grp" style="height:30px"><div class="pl-lab">${esc(p.code)} · ${esc(p.name)}</div>${tl(`<div class="pl-liv" style="left:${X((d(p.due)+1)*24)}px" title="Livraison prévue ${esc(p.due)}"></div>`)}</div>`;
       for(const ts of arts){const a=ts[0].a,pl=ts.filter(t=>t.s),np=ts.filter(t=>!t.s);
-        const adds=np.length?`<div class="pl-adds">${np.map(t=>adm()?`<button type="button" class="pl-add" data-t="${esc(t.key)}">+ ${PLOPS[t.op]} ${t.h} h</button>`:`<small>${PLOPS[t.op]} non planifié</small>`).join('')}</div>`:'';
+        const adds=np.length?`<div class="pl-adds">${np.map(t=>adm()?`<button type="button" class="pl-add" data-t="${esc(t.key)}">+ ${PLOPS[t.op]} ${fh(t.h)}</button>`:`<small>${PLOPS[t.op]} non planifié</small>`).join('')}</div>`:'';
         h+=`<div class="pl-row" style="height:${Math.max(np.length?62:42,pl.length*26+10)}px"><div class="pl-lab">${esc(ts[0].of)} · ${esc(a.name)}<small>${ts.map(t=>PLOPS[t.op]+(t.m?' '+t.m:'')).map(esc).join(' → ')}</small>${adds}</div>${tl(`<div class="pl-liv" style="left:${X((d(ts[0].p.due)+1)*24)}px"></div>`+pl.map((t,i)=>bar(t,t.m||PLOPS[t.op],pl.length>1?5+i*26:null)).join(''))}</div>`}}}
   else{h+=hdr('Machine');
     const rows=[['Machines CNC',[...MC,'']],['Machines conventionnelles',MV]];
@@ -702,7 +704,7 @@ q('#pl-today').onclick=()=>{T0=monday(new Date());T0.setDate(T0.getDate()-7);q('
 q('#pl-fc').onchange=q('#pl-fm').onchange=()=>renderPlan();setBtns();
 const og=(l,arr,sel)=>{const g=document.createElement('optgroup');g.label=l;arr.forEach(m=>g.appendChild(new Option(m,m)));sel.appendChild(g)};
 og('CNC',MC,q('#pl-fm'));og('Conventionnel',MV,q('#pl-fm'));
-for(let i=0;i<24;i++)q('#pl-psh').add(new Option(i+' h',i));
+for(let i=0;i<24;i++)q('#pl-psh').add(new Option(i+' h',i));for(let i=0;i<60;i+=5){q('#pl-psm').add(new Option(String(i).padStart(2,'0')+' min',i));q('#pl-pdm').add(new Option(String(i).padStart(2,'0')+' min',i))}
 function store(t,patch){save(t.id,t.k,{plan:{[t.op]:patch}})}
 q('#pl-out').addEventListener('click',e=>{const a=e.target.closest('.pl-add');if(a&&adm()){openPan(TASKS[a.dataset.t]);return}
   const dh=e.target.closest('.pl-dh.we');if(dh&&adm()){const day=ds(+dh.dataset.n),c=cal(),ov=new Set(c.ov||[]);ov.has(day)?ov.delete(day):ov.add(day);c.ov=[...ov].sort();keepScroll(renderPlan);window.savePlanCal&&window.savePlanCal()}});
@@ -710,20 +712,21 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('#planpage 
   const bs=[...document.querySelectorAll('#planpage .pl-bar')].filter(x=>x.dataset.t===t.key);dr={bs,ls:bs.map(x=>parseFloat(x.style.left)),t,x:e.clientX,moved:false};b.setPointerCapture(e.pointerId)});
 document.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,st=isH()?ZH:Z();if(Math.abs(dx)>3||dr.moved){dr.moved=true;dr.bs.forEach((b,i)=>{b.classList.add('drag');b.style.left=(dr.ls[i]+Math.round(dx/st)*st)+'px'})}});
 document.addEventListener('pointerup',e=>{if(!dr)return;const{t,moved,x,bs}=dr;dr=null;if(!moved){openPan(t);return}
-  const patch={};if(isH()){const g=S(t).g0+Math.round((e.clientX-x)/ZH);patch.s=ds(Math.floor(g/24));patch.sh=mod(g,24)}else{const n=Math.round((e.clientX-x)/Z());if(n){patch.s=ds(d(t.s)+n);patch.sh=t.sh}}
+  const patch={};if(isH()){const g=S(t).g0+Math.round((e.clientX-x)/ZH);const mm=Math.round(g*60);patch.s=ds(Math.floor(mm/1440));patch.sh=Math.floor(mod(mm,1440)/60);patch.sm=mod(mm,60)}else{const n=Math.round((e.clientX-x)/Z());if(n){patch.s=ds(d(t.s)+n);patch.sh=t.sh;patch.sm=t.sm}}
   if(V==='mach'){bs.forEach(b=>b.style.visibility='hidden');const r=document.elementFromPoint(e.clientX,e.clientY)?.closest('#planpage [data-m]');
     if(r&&r.dataset.m&&!onM(t,r.dataset.m)&&(MC.includes(r.dataset.m)===!t.cv))patch.m=r.dataset.m}
   if(Object.keys(patch).length){patch.h=t.h;if(!('m' in patch)&&t.m)patch.m=t.m;store(t,patch)}else renderPlan()});
 const pm=q('#pl-pm');
-function upd(){const r=sched(q('#pl-ps').value||iso(new Date()),q('#pl-psh').value,q('#pl-ph').value);q('#pl-pe').value=fg(r.g1)+(r.g1>(d(cur.p.due)+1)*24?' ⚠ après la livraison':'')}
-['#pl-ps','#pl-psh','#pl-ph'].forEach(s=>q(s).oninput=upd);
+const durV=()=>Math.max(5/60,(+q('#pl-ph').value||0)+(+q('#pl-pdm').value||0)/60);
+function upd(){const r=sched(q('#pl-ps').value||iso(new Date()),q('#pl-psh').value,durV(),q('#pl-psm').value);q('#pl-pe').value=fg(r.g1)+(r.g1>(d(cur.p.due)+1)*24?' ⚠ après la livraison':'')}
+['#pl-ps','#pl-psh','#pl-psm','#pl-ph','#pl-pdm'].forEach(s=>q(s).oninput=q(s).onchange=upd);
 function openPan(t){if(!t)return;cur=t;q('#pl-pt').textContent=t.of+' · '+t.a.name;
   q('#pl-pp').textContent=PLOPS[t.op]+' · '+(t.p.client||'')+' · livraison prévue '+String(t.p.due||'').split('-').reverse().join('/')+(t.est?' · estimé '+Math.round(t.est*10)/10+' h':'')+(t.r?' · réalisé '+t.r+' h':'');
   pm.length=0;if(t.cv)MV.forEach(m=>pm.add(new Option(m,m)));else{pm.add(new Option('— à choisir —',''));MC.forEach(m=>pm.add(new Option(m,m)));if(t.m&&!MC.includes(t.m))pm.add(new Option(t.m,t.m))}
-  pm.value=t.m||'';let s=t.s,sh=t.sh;if(!s){let g=Math.ceil(NOW());Object.values(TASKS).forEach(o=>{if(o.id===t.id&&o.k===t.k&&o.s&&o!==t)g=Math.max(g,S(o).g1)});s=ds(Math.floor(g/24));sh=mod(g,24)}
-  q('#pl-ps').value=s;q('#pl-psh').value=sh;q('#pl-ph').value=t.h;q('#pl-rm').hidden=!t.s;upd();q('#pl-pan').hidden=false}
+  pm.value=t.m||'';let s=t.s,sh=t.sh,sm=t.sm||0;if(!s){let g=Math.ceil(NOW()*12)/12;Object.values(TASKS).forEach(o=>{if(o.id===t.id&&o.k===t.k&&o.s&&o!==t)g=Math.max(g,S(o).g1)});const mm=Math.round(g*60);s=ds(Math.floor(mm/1440));sh=Math.floor(mod(mm,1440)/60);sm=mod(mm,60)}
+  const dm=Math.round(t.h*60);q('#pl-ps').value=s;q('#pl-psh').value=sh;q('#pl-psm').value=Math.round(sm/5)*5%60;q('#pl-ph').value=Math.floor(dm/60);q('#pl-pdm').value=Math.round(dm%60/5)*5%60;q('#pl-rm').hidden=!t.s;upd();q('#pl-pan').hidden=false}
 q('#pl-pc').onclick=()=>q('#pl-pan').hidden=true;
-q('#pl-pok').onclick=()=>{if(!q('#pl-ps').value)return;store(cur,{s:q('#pl-ps').value,sh:+q('#pl-psh').value,h:Math.max(1,Math.round(+q('#pl-ph').value||1)),m:pm.value||null});q('#pl-pan').hidden=true};
+q('#pl-pok').onclick=()=>{if(!q('#pl-ps').value)return;store(cur,{s:q('#pl-ps').value,sh:+q('#pl-psh').value,sm:+q('#pl-psm').value,h:Math.round(durV()*60)/60,m:pm.value||null});q('#pl-pan').hidden=true};
 q('#pl-rm').onclick=()=>{store(cur,{s:null});q('#pl-pan').hidden=true};
 })();
 </script></body></html>
