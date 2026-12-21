@@ -155,7 +155,7 @@ progress{accent-color:var(--blue)}
 #planpage .pl-cli,#planpage .pl-cli .pl-lab{background:#1d2530;color:#fff;font-weight:700}
 #planpage .pl-typ,#planpage .pl-typ .pl-lab{background:#e6f7f6;color:#005450;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 #planpage .pl-bar{position:absolute;height:22px;top:50%;margin-top:-11px;border-radius:6px;color:#fff;font-size:11px;font-weight:600;padding:0 6px;line-height:22px;white-space:nowrap;overflow:hidden;user-select:none;box-shadow:0 1px 2px rgba(0,0,0,.15);z-index:2}
-#planpage.adm .pl-bar{cursor:grab}
+#planpage.adm .pl-bar{cursor:grab}#planpage.op .pl-bar,#planpage.op .pl-lab[data-of]{cursor:pointer}#planpage.op .pl-lab[data-of]:hover{color:#00797a;text-decoration:underline}
 #planpage .pl-bar .pl-fill{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.28)}#planpage .pl-bar span{position:relative}
 #planpage .pl-bar.todo{background:#94a3b8}#planpage .pl-bar.wip{background:#d97706}#planpage .pl-bar.ok{background:#059669}#planpage .pl-bar.late{background:#e11d48}
 #planpage .pl-bar.cv{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 6px,transparent 6px 12px)}
@@ -329,7 +329,9 @@ let ROLE='operateur',roleReady=false;const OPOK=['#of','#livraisons','#planifica
 function applyRole(){const op=ROLE!=='admin';document.body.classList.toggle('role-op',op);
   try{const fd=$('offrm').contentDocument;if(fd&&fd.body)fd.body.classList.toggle('role-op',op)}catch(e){}
   if(roleReady&&op&&!OPOK.includes(location.hash))location.hash='#of'}
-const ofHome=()=>{const f=$('offrm').contentWindow;if(f&&typeof f.switchTab==='function')f.switchTab('import')};
+let pendOF=null;
+const ofHome=()=>{const f=$('offrm').contentWindow;if(pendOF&&f&&typeof f.openGeneratedOF==='function'){const n=pendOF;pendOF=null;f.openGeneratedOF(n);return}if(f&&typeof f.switchTab==='function')f.switchTab('import')};
+window.openOFFor=n=>{pendOF=n;if(location.hash==='#of')loadOF();else location.hash='#of'};
 function loadOF(){if(ofLoaded){syncOF();ofHome();return}ofLoaded=true;$('offrm').onload=()=>{syncOF();ofHome();applyRole()};$('offrm').srcdoc=new TextDecoder().decode(Uint8Array.from(atob(OF_B64),c=>c.charCodeAt(0)))}
 const show=()=>{if(roleReady&&ROLE!=='admin'&&!OPOK.includes(location.hash)){location.hash='#of';return}const l=location.hash==='#livraisons', o=location.hash==='#of', u=location.hash==='#users', pp=location.hash==='#planification', cur=pp?'#planification':u?'#users':o?'#of':l?'#livraisons':'#production';$('userspage').hidden=!u;$('planpage').hidden=!pp;if(pp&&window.renderPlan)window.renderPlan();if(u&&window.loadUsers)window.loadUsers();
   $('deliv').hidden=!l;$('newp').hidden=l||o||u||pp;$('bar').hidden=l||o||u||pp;$('list').hidden=l||o||u||pp;$('ofpage').hidden=!o;$('backup').style.display=o||u||pp?'none':'';if(o)loadOF();
@@ -679,7 +681,7 @@ const tl=(inner,grid=true)=>`<div class="pl-tl" style="width:${W()}px;${grid?gbg
 function closed(top){let h='',a=null;for(let g=0;g<=DAYS*24;g++){const o=g==DAYS*24||open(g);if(!o&&a==null)a=g;if(o&&a!=null){h+=`<div class="pl-off" style="top:${top}px;left:${X(a)+270}px;width:${X(g)-X(a)}px"></div>`;a=null}}return h}
 function openH(a,b){let n=0;for(let g=a;g<b;g++)if(open(g))n++;return n}
 function renderPlan(){
-  const out=q('#pl-out');if(!out)return;SC={};q('#planpage').classList.toggle('adm',adm());
+  const out=q('#pl-out');if(!out)return;SC={};q('#planpage').classList.toggle('adm',adm());q('#planpage').classList.toggle('op',!adm());
   const all=collect(),fc=q('#pl-fc').value,fm=q('#pl-fm').value;
   const clients=[...new Set(Object.values(data).map(p=>(p.client||'Sans client').trim()))].sort((a,b)=>a.localeCompare(b,'fr'));
   const fcs=q('#pl-fc');if(fcs.options.length-1!==clients.length){fcs.length=1;clients.forEach(c=>fcs.add(new Option(c,c)));fcs.value=clients.includes(fc)?fc:''}
@@ -694,7 +696,7 @@ function renderPlan(){
       h+=`<div class="pl-row pl-grp" style="height:30px"><div class="pl-lab">${esc(p.code)} · ${esc(p.name)}</div>${tl(`<div class="pl-liv" style="left:${X((d(p.due)+1)*24)}px" title="Livraison prévue ${esc(p.due)}"></div>`)}</div>`;
       for(const ts of arts){const a=ts[0].a,pl=ts.filter(t=>t.s),np=ts.filter(t=>!t.s);
         const adds=np.length?`<div class="pl-adds">${np.map(t=>adm()?`<button type="button" class="pl-add" data-t="${esc(t.key)}">+ ${PLOPS[t.op]} ${fh(t.h)}</button>`:`<small>${PLOPS[t.op]} non planifié</small>`).join('')}</div>`:'';
-        h+=`<div class="pl-row" style="height:${Math.max(np.length?62:42,pl.length*26+10)}px"><div class="pl-lab">${esc(ts[0].of)} · ${esc(a.name)}<small>${ts.map(t=>PLOPS[t.op]+(t.m?' '+t.m:'')).map(esc).join(' → ')}</small>${adds}</div>${tl(`<div class="pl-liv" style="left:${X((d(ts[0].p.due)+1)*24)}px"></div>`+pl.map((t,i)=>bar(t,t.m||PLOPS[t.op],pl.length>1?5+i*26:null)).join(''))}</div>`}}}
+        h+=`<div class="pl-row" style="height:${Math.max(np.length?62:42,pl.length*26+10)}px"><div class="pl-lab" data-of="${esc(ts[0].of)}">${esc(ts[0].of)} · ${esc(a.name)}<small>${ts.map(t=>PLOPS[t.op]+(t.m?' '+t.m:'')).map(esc).join(' → ')}</small>${adds}</div>${tl(`<div class="pl-liv" style="left:${X((d(ts[0].p.due)+1)*24)}px"></div>`+pl.map((t,i)=>bar(t,t.m||PLOPS[t.op],pl.length>1?5+i*26:null)).join(''))}</div>`}}}
   else{h+=hdr('Machine');
     const rows=[['Machines CNC',[...MC,'']],['Machines conventionnelles',MV]];
     for(const [title,list] of rows){const ms=list.filter(m=>!fm||m===fm);if(!ms.length)continue;let blk='';
@@ -726,7 +728,7 @@ og('CNC',MC,q('#pl-fm'));og('Conventionnel',MV,q('#pl-fm'));
 for(let i=0;i<24;i++)q('#pl-psh').add(new Option(i+' h',i));for(let i=0;i<60;i+=5){q('#pl-psm').add(new Option(String(i).padStart(2,'0')+' min',i));q('#pl-pdm').add(new Option(String(i).padStart(2,'0')+' min',i))}
 function store(t,patch){const pl={...(t.a.plan||{}),[t.op]:{...(t.a.plan?.[t.op]||{}),...patch}},first=Object.values(pl).map(x=>x&&x.s).filter(Boolean).sort()[0]||'';
   save(t.id,t.k,{plan:{[t.op]:patch},dates:{plan:first}})}
-q('#pl-out').addEventListener('click',e=>{const a=e.target.closest('.pl-add');if(a&&adm()){openPan(TASKS[a.dataset.t]);return}
+q('#pl-out').addEventListener('click',e=>{if(!adm()){const b=e.target.closest('.pl-bar'),l=e.target.closest('.pl-lab[data-of]'),n=b?TASKS[b.dataset.t]?.of:l?.dataset.of;if(n)window.openOFFor(n);return}const a=e.target.closest('.pl-add');if(a&&adm()){openPan(TASKS[a.dataset.t]);return}
   const dh=e.target.closest('.pl-dh.we');if(dh&&adm()){const day=ds(+dh.dataset.n),c=cal(),ov=new Set(c.ov||[]);ov.has(day)?ov.delete(day):ov.add(day);c.ov=[...ov].sort();keepScroll(renderPlan);window.savePlanCal&&window.savePlanCal()}});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('#planpage .pl-bar');if(!b||!adm())return;const t=TASKS[b.dataset.t];if(!t)return;
   const bs=[...document.querySelectorAll('#planpage .pl-bar')].filter(x=>x.dataset.t===t.key);dr={bs,ls:bs.map(x=>parseFloat(x.style.left)),t,x:e.clientX,moved:false};b.setPointerCapture(e.pointerId)});
