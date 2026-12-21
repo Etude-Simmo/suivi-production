@@ -176,6 +176,10 @@ progress{accent-color:var(--blue)}
 #pl-pan .pl-bt{display:flex;gap:8px;margin-top:14px}#pl-pan button{flex:1;border:0;border-radius:8px;padding:8px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
 #pl-pan .pri{background:#00A19A;color:#fff}#pl-pan .sec{background:#e2e8f0;color:#1e293b}#pl-pan .rm{background:#fff;color:#e11d48;border:1px solid #fecdd3;flex:none;width:100%;margin-top:8px}
 
+#eqpage .eq-hd{background:linear-gradient(135deg,#1d2530 0%,#00A19A 100%);color:#fff;border-radius:10px;border-bottom:4px solid #008680;padding:16px 22px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;box-shadow:0 4px 14px rgba(11,79,108,.2);margin-bottom:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#eqpage .eq-hl{display:flex;align-items:center;gap:16px;flex-wrap:wrap}#eqpage .eq-hd h1{margin:0;font-size:1.32rem;letter-spacing:.3px;font-weight:800;color:#fff}#eqpage .eq-hd p{margin:2px 0 0;font-size:.85rem;opacity:.9}
+#eqpage .eq-logo{display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.96);border-radius:10px;padding:6px 10px;height:58px;box-shadow:0 2px 6px rgba(0,0,0,.15)}#eqpage .eq-logo img{max-height:46px;max-width:130px}
+#eqpage .eq-meta{background:rgba(11,79,108,.45);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:8px 14px;display:flex;gap:18px;font-size:.85rem}#eqpage .eq-meta div{display:flex;flex-direction:column}#eqpage .eq-meta span{font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;color:#E5A93C;font-weight:700}#eqpage .eq-meta b{font-size:.95rem}
 #eqpage .eq-tb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 #eqpage .eq-tb b{font-size:18px;min-width:170px;text-align:center}
 #eqpage .eq-tb button,#eqpage .eq-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 12px;font-weight:600;cursor:pointer}
@@ -256,6 +260,8 @@ body.role-op .admin-only{display:none!important}
 <button type="button" class="rm" id="pl-rm">Retirer du planning</button></div>
 </section>
 <section id="eqpage" hidden>
+<header class="eq-hd"><div class="eq-hl"><div class="eq-logo"><img id="eq-logo" alt="SIMMO"></div><div><h1>FORMULAIRE — PLANIFICATION DES ÉQUIPES DE LA PRODUCTION</h1><p>SIMMO Fabrication Mécanique — Répartition des équipes par poste et par semaine</p></div></div>
+<div class="eq-meta"><div><span>Référence</span><b>PR-FO-28</b></div><div><span>Version</span><b>02</b></div><div><span>Date</span><b>04/12/2026</b></div></div></header>
 <div class="eq-tb eq-noprint"><button type="button" id="eq-prev" aria-label="Mois précédent">◀</button><b id="eq-month"></b><button type="button" id="eq-next" aria-label="Mois suivant">▶</button><button type="button" class="pri" id="eq-print">Imprimer</button><span class="dsub eq-edit">Choisissez les personnes avec « + Ajouter ». Une personne ne peut être que sur un poste par semaine.</span></div>
 <div id="eq-out"></div>
 <div class="eq-foot"><div class="eq-box"><h3>Observation</h3><textarea id="eq-obs" rows="3"></textarea></div><div class="eq-box"><h3>Signature chef atelier</h3><input id="eq-sign" placeholder="Nom et date"></div></div>
@@ -808,7 +814,7 @@ function weeks(){const out=[],last=new Date(M.getFullYear(),M.getMonth()+1,0);le
   while(d<=last){const sat=new Date(d);sat.setDate(sat.getDate()+5);out.push([iso(d),new Date(d),sat]);d=new Date(d);d.setDate(d.getDate()+7)}return out}
 const slot=(w,p,g)=>((eq().weeks[w]??={})[p]??={})[g]??=[];
 const inWeek=w=>{const r={};const W=eq().weeks[w]||{};for(const [p,lab] of POSTES)for(const g of ['meth','op'])for(const n of (W[p]?.[g]||[]))r[n]=lab;return r};
-function renderEq(){const box=q('#eq-out');if(!box)return;const e=eq(),mk=iso(M).slice(0,7);
+function renderEq(){const box=q('#eq-out');if(!box)return;const lg=q('#side .logo img');if(lg&&!q('#eq-logo').src)q('#eq-logo').src=lg.src;const e=eq(),mk=iso(M).slice(0,7);
   q('#eq-month').textContent=M.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
   let h='<div class="eq-card"><table><thead><tr><th>Semaine</th>'+POSTES.map(([p,l,t])=>`<th>${l}<small>${t}</small></th>`).join('')+'</tr></thead><tbody>';
   weeks().forEach(([w,mon,sat],i)=>{const used=inWeek(w),all=[...e.people.meth,...e.people.op],free=all.filter(n=>!used[n]);
