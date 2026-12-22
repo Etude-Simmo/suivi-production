@@ -316,6 +316,7 @@ function readArticles(buf){
   return out;
 }
 
+const posN=(a,i)=>{const n=parseInt(a.pos,10);return Number.isFinite(n)&&n>0?n:i+1};
 const STT=['Sans STT','À envoyer','Envoyé','En cours','Reçu'];
 const sttOf=a=>a.stt||(a.sttType||'stt' in a.ops?(a.ops.stt?'Reçu':'À envoyer'):'Sans STT');
 const flagsOf=a=>{const f=Object.entries(a.ops).filter(([k])=>k!=='stt').map(x=>x[1]);if(sttOf(a)!=='Sans STT')f.push(sttOf(a)==='Reçu');return f};
@@ -346,7 +347,7 @@ function deliveries(){
 }
 function syncOF(manual){
   const f=$('offrm').contentWindow;if(!f||typeof f.syncProjectsToOF!=='function')return;
-  const list=Object.values(data).map(p=>({code:p.code,name:p.name,client:p.client||'',articles:Object.entries(p.articles||{}).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,a],i)=>({pos:a.pos||String(i+1),ref:a.name,qty:a.qty,material:a.mat,dimensions:a.dims||'',stType:a.sttType||'',st:a.sttType?'Oui':'Non'}))}));
+  const list=Object.values(data).map(p=>({code:p.code,name:p.name,client:p.client||'',articles:Object.entries(p.articles||{}).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,a],i)=>({pos:String(posN(a,i)),ref:a.name,qty:a.qty,material:a.mat,dimensions:a.dims||'',stType:a.sttType||'',st:a.sttType?'Oui':'Non'}))}));
   const r=f.syncProjectsToOF(list,manual), m=f.document.getElementById('quote-import-message');
   if(m&&(manual||r.created||r.updated))m.textContent=r.created+' OF créé(s), '+r.updated+' mis à jour depuis les projets.';
 }
@@ -355,7 +356,7 @@ function setRealFromOF(ofNo,op,hours,extra){
   const mm=String(ofNo||'').trim().match(/^(.*)-(\d+)$/);if(!mm)return false;const code=mm[1].trim(),n=parseInt(mm[2],10);
   for(const [id,p] of Object.entries(data)){if(String(p.code||'').trim()!==code)continue;
     const ents=Object.entries(p.articles||{}).sort((a,b)=>a[0].localeCompare(b[0]));
-    const hit=ents.find(([k,a],i)=>parseInt(a.pos||String(i+1),10)===n);
+    const hit=ents.find(([k,a],i)=>posN(a,i)===n);
     if(hit){const [k,a]=hit,patch={real:{[op]:hours},...(extra||{})};if(!(op in (a.ops||{})))patch.ops={[op]:false};save(id,k,patch);return true}}
   return false}
 window.setRealFromOF=setRealFromOF;
@@ -475,7 +476,7 @@ function render(){
 let view='compact';try{view=localStorage.getItem('prodView')||'compact'}catch(e){}
 const setView=v=>{view=v;try{localStorage.setItem('prodView',v)}catch(e){}for(const b of document.querySelectorAll('#views button'))b.setAttribute('aria-pressed',String(b.dataset.v===view));render()};
 for(const b of document.querySelectorAll('#views button')){b.setAttribute('aria-pressed',String(b.dataset.v===view));b.onclick=()=>setView(b.dataset.v)}
-const ofNum=(p,a,k,arts)=>p.code+'-'+String(a.pos||arts.findIndex(x=>x[0]===k)+1).padStart(3,'0');
+const ofNum=(p,a,k,arts)=>p.code+'-'+String(posN(a,arts.findIndex(x=>x[0]===k))).padStart(3,'0');
 const opSt=(a,op)=>a.ops[op]?'ok':a.ts?.[op]==='IN PROGRESS'?'wip':a.ts?.[op]==='STB'?'stb':'todo';
 const STL={todo:'À faire',wip:'En cours',ok:'Fait',stb:'Stand-by'};
 const MCNC=['Hartford','VF2','VF4','Wannan'];
@@ -582,6 +583,7 @@ $('f').onsubmit=async e=>{
     const p={name:f.elements.name.value.trim(),client:f.client.value.trim(),code,due:f.due.value,articles:readArticles(await f.file.files[0].arrayBuffer())};
     const id='p'+Date.now();
     if(col) await col.doc(id).set(p);
+    try{const hk='simmo_pr_fo_07_of_hidden',hd=JSON.parse(localStorage.getItem(hk)||'[]');localStorage.setItem(hk,JSON.stringify(hd.filter(c=>c!==code)))}catch(_){}
     data={...data,[id]:p};f.reset();$('newp').open=false;render();
   }catch(err){say(err.message||'Enregistrement impossible.')}
   btn.disabled=false;
