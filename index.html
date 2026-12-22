@@ -45,7 +45,7 @@ details .art{border:0;border-top:1px solid var(--line);border-radius:0;padding:9
 .xl{overflow-x:auto;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid var(--line);padding:5px 7px;text-align:center;vertical-align:top;min-width:44px}
 th{vertical-align:middle;max-width:110px}th.hr{background:#00d2b9;color:#10202a}th.st{background:#f6c3ff;color:#10202a}td:nth-child(2){text-align:left;min-width:160px}
 td span,td select,td progress{display:block;margin:0 auto 4px}td input[type=number]{width:80px;padding:4px 6px}.chk{display:inline-flex;align-items:center;gap:4px;margin-left:8px;white-space:nowrap;vertical-align:middle}.state{display:flex;gap:5px;align-items:center;white-space:nowrap;color:var(--ink);margin:2px 0}td:empty,td.vide{background:repeating-linear-gradient(45deg,transparent 0 5px,var(--line) 5px 7px)}td>div:not(.pair){display:flex;justify-content:center;gap:8px}.pair{display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap;margin-bottom:4px}.pair span{margin:0}.cli>summary b{font-size:18px}.cli>details{margin:10px 0 0}[hidden]{display:none!important}nav{display:flex;gap:8px;margin-bottom:12px}nav a{padding:7px 14px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);text-decoration:none}nav a.on{background:var(--blue);color:var(--card)}#deliv table{background:var(--card);font-size:15px}td.warn{background:#ffd84d;color:#10202a}td.over{background:#c0392b;color:#fff}td.ok{background:color-mix(in srgb,var(--ok) 18%,transparent)}
-#deliv .dgrp{grid-column:1/-1;margin:10px 0 0;font-size:15px;padding:6px 12px;border-radius:10px;background:#f1f5f9;border-left:4px solid #94a3b8}#deliv .dgrp.g0{border-color:#e11d48;color:#9f1239;background:#fff1f2}#deliv .dgrp.g1{border-color:#d97706;color:#92400e;background:#fffbeb}#deliv .dgrp.g2{border-color:#00A19A;color:#005450;background:#e6f7f6}#deliv .dgrp.g3{border-color:#059669;color:#065f46;background:#ecfdf5}
+#deliv .dgrp{grid-column:1/-1;text-align:left;cursor:pointer;width:100%;border-top:0;border-right:0;border-bottom:0;font-weight:700;margin:10px 0 0;font-size:15px;padding:6px 12px;border-radius:10px;background:#f1f5f9;border-left:4px solid #94a3b8}#deliv .dgrp.g0{border-color:#e11d48;color:#9f1239;background:#fff1f2}#deliv .dgrp.g1{border-color:#d97706;color:#92400e;background:#fffbeb}#deliv .dgrp.g2{border-color:#00A19A;color:#005450;background:#e6f7f6}#deliv .dgrp.g3{border-color:#059669;color:#065f46;background:#ecfdf5}
 #deliv:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}#deliv table{table-layout:fixed;font-size:13px}#deliv th{max-width:none;background:var(--card)}#deliv th.client{font-size:16px;background:var(--bg)}#deliv td,#deliv td:nth-child(2){text-align:center;min-width:0;overflow-wrap:anywhere}@media(max-width:900px){#deliv:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){#deliv:not([hidden]){grid-template-columns:minmax(0,1fr)}}
 #auth{max-width:420px;margin:60px auto;padding:0 14px}#auth form{flex-direction:column;align-items:stretch}#auth label{flex:none}.xl table{table-layout:fixed;width:100%;min-width:385mm;font-size:11px}
 .xl th:nth-child(2),.xl td:nth-child(2){width:auto;max-width:none}
@@ -329,13 +329,14 @@ const typing=()=>document.activeElement?.matches('#list input[type=number],#list
 const refresh=()=>{if(!typing())render()};
 
 const keep=()=>{if(local)try{localStorage.setItem('projets',JSON.stringify(data))}catch(e){say('Enregistrement impossible dans ce navigateur.')}};
+const openDel=new Set();
 function deliveries(){
   const box=$('deliv'), today=new Date().setHours(0,0,0,0), fr=d=>d.split('-').reverse().join('/');box.textContent='';
   const info=p=>{const arts=Object.values(p.articles||{}),real=arts.length&&arts.every(x=>x.dates?.liv)?arts.map(x=>x.dates.liv).sort().pop():'',days=Math.round((new Date(p.due+'T00:00')-today)/864e5);return{real,days,g:real?3:days<0?0:days<6?1:2}};
   const G=['Projets en retard','Moins de 6 jours restants avant la livraison','6 jours ou plus avant la livraison','Projets livrés'],all=Object.values(data).map(p=>[p,info(p)]).sort((a,b)=>a[1].g-b[1].g||a[0].due.localeCompare(b[0].due));let lastG=-1;
   for(const [p,{real,days,g}] of all){
-    if(g!==lastG){lastG=g;const h3=el('h3',G[g]+' ('+all.filter(x=>x[1].g===g).length+')','dgrp g'+g);box.append(h3)}
-    const t=el('table'), body=t.createTBody();
+    if(g!==lastG){lastG=g;const on=openDel.has(g),h3=el('button',(on?'▾ ':'▸ ')+G[g]+' ('+all.filter(x=>x[1].g===g).length+')','dgrp g'+g);h3.type='button';h3.setAttribute('aria-expanded',String(on));h3.onclick=()=>{on?openDel.delete(g):openDel.add(g);deliveries()};box.append(h3)}
+    const t=el('table'), body=t.createTBody();t.hidden=!openDel.has(g);
     const wide=txt=>{const th=el('th',txt,'wide');th.colSpan=3;body.insertRow().append(th);return th};
     wide((p.client||'').trim()||'Sans client').className='client';
     wide((p.code||'')+' / '+(p.name||''));
