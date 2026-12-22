@@ -46,7 +46,8 @@ details .art{border:0;border-top:1px solid var(--line);border-radius:0;padding:9
 th{vertical-align:middle;max-width:110px}th.hr{background:#00d2b9;color:#10202a}th.st{background:#f6c3ff;color:#10202a}td:nth-child(2){text-align:left;min-width:160px}
 td span,td select,td progress{display:block;margin:0 auto 4px}td input[type=number]{width:80px;padding:4px 6px}.chk{display:inline-flex;align-items:center;gap:4px;margin-left:8px;white-space:nowrap;vertical-align:middle}.state{display:flex;gap:5px;align-items:center;white-space:nowrap;color:var(--ink);margin:2px 0}td:empty,td.vide{background:repeating-linear-gradient(45deg,transparent 0 5px,var(--line) 5px 7px)}td>div:not(.pair){display:flex;justify-content:center;gap:8px}.pair{display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap;margin-bottom:4px}.pair span{margin:0}.cli>summary b{font-size:18px}.cli>details{margin:10px 0 0}[hidden]{display:none!important}nav{display:flex;gap:8px;margin-bottom:12px}nav a{padding:7px 14px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);text-decoration:none}nav a.on{background:var(--blue);color:var(--card)}#deliv table{background:var(--card);font-size:15px}td.warn{background:#ffd84d;color:#10202a}td.over{background:#c0392b;color:#fff}td.ok{background:color-mix(in srgb,var(--ok) 18%,transparent)}
 #clientpage .cl-tb{display:flex;gap:12px;align-items:center;margin-bottom:12px}#clientpage .cl-tb input{max-width:360px}
-#clientpage .cl-card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto}#clientpage table{width:100%;border-collapse:collapse}#clientpage th{background:#1d2530;color:#fff;text-align:left;padding:10px}#clientpage td{padding:9px 10px;border-top:1px solid var(--line);text-align:left}
+#clientpage .cl-add{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}#clientpage .cl-add label{flex:none}
+#clientpage .cl-card{max-width:700px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto}#clientpage table{width:100%;border-collapse:collapse}#clientpage th{background:#1d2530;color:#fff;text-align:left;padding:10px}#clientpage td{padding:9px 10px;border-top:1px solid var(--line);text-align:left}
 #clientpage td span{display:inline}#clientpage .cl-row.has{cursor:pointer}#clientpage .cl-row.has:hover{background:#f1f5f9}#clientpage .cl-row.has .cl-name::before{content:'▸ ';color:#00A19A}#clientpage .cl-row[aria-expanded=true] .cl-name::before{content:'▾ '}#clientpage .cl-name{font-weight:700}#clientpage td.late{color:#b3372b;font-weight:700}#clientpage td.ok{color:#2f7d32;font-weight:700}
 #clientpage .cl-sub{background:#f8fafc;padding:8px 16px 14px}#clientpage .cl-sub th{background:#e2e8f0;color:#1e293b;padding:6px 10px}
 #deliv .dgrp{grid-column:1/-1;text-align:left;cursor:pointer;width:100%;border-top:0;border-right:0;border-bottom:0;font-weight:700;margin:10px 0 0;font-size:15px;padding:6px 12px;border-radius:10px;background:#f1f5f9;border-left:4px solid #94a3b8}#deliv .dgrp.g0{border-color:#e11d48;color:#9f1239;background:#fff1f2}#deliv .dgrp.g1{border-color:#d97706;color:#92400e;background:#fffbeb}#deliv .dgrp.g2{border-color:#00A19A;color:#005450;background:#e6f7f6}#deliv .dgrp.g3{border-color:#059669;color:#065f46;background:#ecfdf5}
@@ -264,7 +265,7 @@ body.role-op .admin-only{display:none!important}
 <div class="pl-bt"><button type="button" class="sec" id="pl-pc">Annuler</button><button type="button" class="pri" id="pl-pok">Enregistrer</button></div>
 <button type="button" class="rm" id="pl-rm">Retirer du planning</button></div>
 </section>
-<section id="clientpage" hidden><div class="cl-tb"><input id="cl-q" type="search" placeholder="Rechercher un client…" aria-label="Rechercher un client"><span class="dsub" id="cl-n"></span></div><div class="cl-card"><table id="cl-t"><thead><tr><th>N°</th><th>Client</th><th>Projets</th><th>En cours</th><th>En retard</th><th>Livrés</th><th>Prochaine livraison</th></tr></thead><tbody></tbody></table></div></section>
+<section id="clientpage" hidden><div class="cl-tb"><input id="cl-q" type="search" placeholder="Rechercher un client…" aria-label="Rechercher un client"><span class="dsub" id="cl-n"></span></div><form id="cl-add" class="cl-add admin-only"><label>N°<input id="cl-num" inputmode="numeric" style="width:90px"></label><label>Nom du client<input id="cl-name" placeholder="Nouveau client"></label><button class="main">Ajouter le client</button><span id="cl-msg" class="dsub" role="status"></span></form><div class="cl-card"><table id="cl-t"><thead><tr><th style="width:90px">N°</th><th>Client</th></tr></thead><tbody></tbody></table></div></section>
 <section id="eqpage" hidden>
 <header class="eq-hd"><div class="eq-hl"><div class="eq-logo"><img id="eq-logo" alt="SIMMO"></div><div><h1>FORMULAIRE — PLANIFICATION DES ÉQUIPES DE LA PRODUCTION</h1><p>SIMMO Fabrication Mécanique — Répartition des équipes par poste et par semaine</p></div></div>
 <div class="eq-meta"><div><span>Référence</span><b>PR-FO-28</b></div><div><span>Version</span><b>02</b></div><div><span>Date</span><b>04/12/2026</b></div></div></header>
@@ -335,22 +336,21 @@ const refresh=()=>{if(!typing())render()};
 
 const keep=()=>{if(local)try{localStorage.setItem('projets',JSON.stringify(data))}catch(e){say('Enregistrement impossible dans ce navigateur.')}};
 const openDel=new Set(),openCl=new Set();
+const clSel=()=>document.querySelector('#f select[name=client]');
+function applyClients(){const sel=clSel(),have=new Set([...sel.options].map(o=>o.value));for(const c of (window.CLX?.list||[]))if(!have.has(c))sel.add(new Option(c,c))}
 function renderClients(){
-  const tb=document.querySelector('#cl-t tbody'),qv=($('cl-q').value||'').trim().toLowerCase(),today=new Date().setHours(0,0,0,0),fr=d=>d?d.split('-').reverse().join('/'):'—';
-  const names=[...document.querySelectorAll('#f select[name=client] option')].map(o=>o.value).filter(Boolean);
-  for(const p of Object.values(data)){const c=(p.client||'').trim();if(c&&!names.includes(c))names.push(c)}
-  const st=p=>{const arts=Object.values(p.articles||{});if(arts.length&&arts.every(x=>x.dates?.liv))return'done';return new Date(p.due+'T00:00')<today?'late':'wip'};
-  tb.textContent='';let shown=0;
-  for(const c of names){if(qv&&!c.toLowerCase().includes(qv))continue;shown++;
-    const ps=Object.values(data).filter(p=>(p.client||'').trim()===c).sort((a,b)=>String(a.due).localeCompare(String(b.due))),n={wip:0,late:0,done:0};ps.forEach(p=>n[st(p)]++);
-    const next=ps.filter(p=>st(p)!=='done').map(p=>p.due).sort()[0],m=c.match(/^(\d+)-(.*)$/),tr=tb.insertRow();tr.className='cl-row'+(ps.length?' has':'');
-    [m?m[1]:'',m?m[2]:c,ps.length,n.wip,n.late,n.done,fr(next)].forEach((v,i)=>{const td=tr.insertCell();td.textContent=v;if(i===4&&v)td.className='late';if(i===1)td.className='cl-name'});
-    if(ps.length){tr.tabIndex=0;tr.setAttribute('aria-expanded',String(openCl.has(c)));const tg=()=>{openCl.has(c)?openCl.delete(c):openCl.add(c);renderClients()};tr.onclick=tg;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}}
-    if(openCl.has(c)&&ps.length){const r=tb.insertRow(),td=r.insertCell();td.colSpan=7;td.className='cl-sub';const t=el('table');t.createTHead().insertRow().append(...['Code','Projet','Livraison prévue','État'].map(x=>el('th',x)));const b=t.createTBody();
-      for(const p of ps){const s2=st(p),rr=b.insertRow();rr.insertCell().textContent=p.code;rr.insertCell().textContent=p.name;rr.insertCell().textContent=fr(p.due);const e=rr.insertCell();e.textContent={wip:'En cours',late:'En retard',done:'Livré'}[s2];e.className=s2==='late'?'late':s2==='done'?'ok':''}
-      td.append(t)}}
-  $('cl-n').textContent=shown+' client(s)';
+  applyClients();const tb=document.querySelector('#cl-t tbody'),qv=($('cl-q').value||'').trim().toLowerCase();
+  const names=[...clSel().options].map(o=>o.value).filter(Boolean);tb.textContent='';let shown=0,max=0;
+  for(const c of names){const m=c.match(/^(\d+)-(.*)$/);if(m)max=Math.max(max,+m[1]);if(qv&&!c.toLowerCase().includes(qv))continue;shown++;const tr=tb.insertRow();tr.insertCell().textContent=m?m[1]:'';const n=tr.insertCell();n.textContent=m?m[2]:c;n.className='cl-name'}
+  $('cl-n').textContent=shown+' client(s)';if(!$('cl-num').value||document.activeElement!==$('cl-num'))$('cl-num').value=String(max+1).padStart(3,'0');
 }
+$('cl-add').onsubmit=async e=>{e.preventDefault();if(ROLE!=='admin')return;const num=$('cl-num').value.trim(),name=$('cl-name').value.trim(),msg=$('cl-msg');msg.textContent='';
+  if(!/^\d{1,4}$/.test(num)||!name){msg.textContent='Indiquez un numéro et un nom.';return}
+  const all=[...clSel().options].map(o=>o.value).filter(Boolean),key=num.padStart(3,'0'),full=key+'-'+name;
+  if(all.some(c=>c.split('-')[0]===key)){msg.textContent='Le numéro '+key+' existe déjà.';return}
+  if(all.some(c=>c.replace(/^\d+-/,'').toLowerCase()===name.toLowerCase())){msg.textContent='Ce client existe déjà.';return}
+  const prev=structuredClone(window.CLX||{list:[]});window.CLX={list:[...(prev.list||[]),full]};$('cl-name').value='';$('cl-num').value='';renderClients();
+  const ok=await window.saveClients();if(!ok){window.CLX=prev;clSel().querySelector('option[value="'+CSS.escape(full)+'"]')?.remove();renderClients();msg.textContent='Client non enregistré. Réessayez.'}else msg.textContent=full+' ajouté.'};
 $('cl-q')&&($('cl-q').oninput=()=>renderClients());
 function deliveries(){
   const box=$('deliv'), today=new Date().setHours(0,0,0,0), fr=d=>d.split('-').reverse().join('/');box.textContent='';
@@ -415,7 +415,7 @@ function loadOF(){if(ofLoaded){syncOF();ofHome();return}ofLoaded=true;$('offrm')
 const show=()=>{if(roleReady&&ROLE!=='admin'&&!OPOK.includes(location.hash)){location.hash='#of';return}const l=location.hash==='#livraisons', o=location.hash==='#of', u=location.hash==='#users', pp=location.hash==='#planification', eqp=location.hash==='#equipes', clp=location.hash==='#clients', cur=clp?'#clients':eqp?'#equipes':pp?'#planification':u?'#users':o?'#of':l?'#livraisons':'#production';$('userspage').hidden=!u;$('planpage').hidden=!pp;$('eqpage').hidden=!eqp;$('clientpage').hidden=!clp;if(clp)renderClients();if(eqp&&window.renderEq)window.renderEq();if(pp&&window.renderPlan)window.renderPlan();if(u&&window.loadUsers)window.loadUsers();
   $('deliv').hidden=!l;const oth=l||o||u||pp||eqp||clp;$('newp').hidden=oth;$('bar').hidden=oth;$('list').hidden=oth;$('ofpage').hidden=!o;$('backup').style.display=o||u||pp||eqp||clp?'none':'';if(o)loadOF();
   for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.hash===cur);
-  const T={'#production':['Production','Suivi des projets, articles et opérations en atelier'],'#livraisons':['Livraisons','Délais et livraisons par client'],'#of':['Ordres de fabrication','OF PR-FO-07 générés à partir des projets validés'],'#users':['Utilisateurs','Profils d’accès : administrateur ou opérateur'],'#planification':['Planification','Planning par article et par machine, sur 3 postes'],'#clients':['Clients','Liste des clients et de leurs projets'],'#equipes':['Planification Equipe Prod','PR-FO-28 · Planification des équipes de la production']}[cur];
+  const T={'#production':['Production','Suivi des projets, articles et opérations en atelier'],'#livraisons':['Livraisons','Délais et livraisons par client'],'#of':['Ordres de fabrication','OF PR-FO-07 générés à partir des projets validés'],'#users':['Utilisateurs','Profils d’accès : administrateur ou opérateur'],'#planification':['Planification','Planning par article et par machine, sur 3 postes'],'#clients':['Clients','Liste des clients : numéro et nom'],'#equipes':['Planification Equipe Prod','PR-FO-28 · Planification des équipes de la production']}[cur];
   $('ptitle').textContent=T[0];$('psub').textContent=T[1]};
 window.addEventListener('hashchange',show);show();
 $('drx').onclick=closeArt;$('dr').onclick=e=>{if(e.target.id==='dr')closeArt()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer)closeArt()});
@@ -646,7 +646,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
   async function load(){
     const {data:rows,error}=await sb.from('projects').select('id,data');
     if(error){say('Lecture des projets impossible. Rechargez la page.');return}
-    const cr=rows.find(r=>r.id==='__planif');if(cr)window.PLCAL=cr.data||{ov:[]};const er=rows.find(r=>r.id==='__equipes');if(er)window.EQ=er.data;data=Object.fromEntries(rows.filter(r=>!r.id.startsWith('__')).map(r=>[r.id,r.data]));render();
+    const cr=rows.find(r=>r.id==='__planif');if(cr)window.PLCAL=cr.data||{ov:[]};const er=rows.find(r=>r.id==='__equipes');if(er)window.EQ=er.data;const xr=rows.find(r=>r.id==='__clients');if(xr)window.CLX=xr.data;applyClients();data=Object.fromEntries(rows.filter(r=>!r.id.startsWith('__')).map(r=>[r.id,r.data]));render();
   }
   async function loadRole(){
     try{const {data:{session}}=await sb.auth.getSession();if(!session)return;
@@ -672,6 +672,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
       c.append(g);if(u.id===session?.user?.id)c.append(el('small',' (vous)'))}
     box.append(t);
   };
+  window.saveClients=async()=>{const {error}=await sb.from('projects').upsert({id:'__clients',data:window.CLX,updated_at:new Date().toISOString()});return !error};
   window.saveEquipes=async()=>{const {error}=await sb.from('projects').upsert({id:'__equipes',data:window.EQ,updated_at:new Date().toISOString()});if(error)say('Planning équipes non enregistré : '+error.message)};
   window.savePlanCal=async()=>{const {error}=await sb.from('projects').upsert({id:'__planif',data:window.PLCAL,updated_at:new Date().toISOString()});if(error)say('Calendrier non enregistré : '+error.message)};
   function start(){
@@ -679,6 +680,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
     $('backup').hidden=false;document.querySelector('#f button').disabled=false;
     load();
     channel=sb.channel('projects').on('postgres_changes',{event:'*',schema:'public',table:'projects'},pl=>{
+      if(pl.new&&pl.new.id==='__clients'){window.CLX=pl.new.data;applyClients();location.hash==='#clients'&&renderClients();return}
       if((pl.new&&pl.new.id==='__equipes')||(pl.old&&pl.old.id==='__equipes')){if(pl.new?.data)window.EQ=pl.new.data;window.renderEq&&location.hash==='#equipes'&&window.renderEq();return}
       if((pl.new&&pl.new.id==='__planif')||(pl.old&&pl.old.id==='__planif')){if(pl.new?.data)window.PLCAL=pl.new.data;window.renderPlan&&location.hash==='#planification'&&window.renderPlan();return}
       if(pl.eventType==='DELETE'){const code=data[pl.old.id]?.code;delete data[pl.old.id];purgeOF(code)}else data={...data,[pl.new.id]:pl.new.data};
