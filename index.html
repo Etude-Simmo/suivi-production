@@ -344,7 +344,7 @@ function deliveries(){
     body.insertRow().append(lab('Date de livraison','Prévue'),el('th','Jours restants'),lab('Date de livraison','Réel'));
     const r=body.insertRow();r.insertCell().textContent=fr(p.due);
     const rest=r.insertCell();r.insertCell().textContent=real?fr(real):'—';
-    if(real){rest.textContent='Livré';rest.className='ok'}
+    if(real){const late=Math.round((new Date(real+'T00:00')-new Date(p.due+'T00:00'))/864e5);rest.textContent=late>0?'Livré avec '+late+' j de retard':'Livré dans les délais';rest.className=late>0?'over':'ok'}
     else{rest.textContent=days<0?'En retard de '+-days+' j':days+' j';if(days<0)rest.className='over';else if(days<6)rest.className='warn'}
     box.append(t);
   }
