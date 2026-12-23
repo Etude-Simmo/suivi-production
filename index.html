@@ -761,10 +761,10 @@ const onM=(t,m)=>String(t.m||'').split('+').includes(m);
 function status(t){if(t.done)return'ok';const{g1}=S(t);if(g1>(d(t.p.due)+1)*24||g1<NOW())return'late';if(t.a.ts?.[t.op]==='IN PROGRESS'||t.r>0)return'wip';return'todo'}
 const W=()=>isH()?DAYS*24*ZH:DAYS*Z(),X=g=>isH()?g*ZH:g/24*Z();
 function bar(t,label,top){const{g0,g1,segs}=S(t);if(X(g1)<=0||X(g0)>=W())return'';const pc=Math.min(100,t.h?t.r/t.h*100:0),tp=top!=null?'top:'+top+'px;margin-top:0;':'';
-  const cls='pl-bar '+status(t)+(t.cv?' cv':''),tt=esc(t.of+' '+t.a.name+' · '+PLOPS[t.op]+' '+(t.m||'machine non affectée')+' · '+fh(t.h)+' planifiées ('+t.r+' h réalisées)\n'+fg(g0)+' → '+fg(g1));
+  const cls='pl-bar '+status(t)+(t.cv?' cv':''),tt=esc((t.done?'✓ TERMINÉ · ':'')+t.of+' '+t.a.name+' · '+PLOPS[t.op]+' '+(t.m||'machine non affectée')+' · '+fh(t.h)+' planifiées ('+t.r+' h réalisées)\n'+fg(g0)+' → '+fg(g1));
   let h='';segs.forEach(([a,b],i)=>{const x=Math.max(0,X(a)),w=Math.min(W(),X(b))-x;if(w<=0)return;
     if(i>0){const px=Math.max(0,X(segs[i-1][1]));h+=`<div class="pl-link" style="${top!=null?'top:'+(top+11)+'px':'top:50%'};left:${px}px;width:${x-px}px"></div>`}
-    h+=`<div class="${cls}" data-t="${esc(t.key)}" style="${tp}left:${x}px;width:${Math.max(4,w)}px" title="${tt}">${i==0?`<div class="pl-fill" style="width:${pc}%"></div><span><b class="pl-k">${t.op==='cnc'?'CNC':t.op==='tour'?'TOUR':'CONV'}</b>${esc(label)}${isH()?' · '+fh(t.h):''}</span>`:''}</div>`});return h}
+    h+=`<div class="${cls}" data-t="${esc(t.key)}" style="${tp}left:${x}px;width:${Math.max(4,w)}px" title="${tt}">${i==0?`<div class="pl-fill" style="width:${pc}%"></div><span><b class="pl-k">${t.op==='cnc'?'CNC':t.op==='tour'?'TOUR':'CONV'}</b>${t.done?'✓ ':''}${esc(label)}${isH()?' · '+fh(t.h):''}${t.done?' · terminé':''}</span>`:''}</div>`});return h}
 function wn(dt){const t=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)}
 function hdr(lbl){let h='';
   if(isH()){for(let n=0;n<DAYS;n++){const wd=mod(n,7),we=wd>=5,ov=isOv(n);
