@@ -730,7 +730,7 @@ const MC=['Hartford','VF2','VF4','Wannan'],MV=['Rectifieuse','Fraiseuse','Tour']
 const PLOPS={cnc:'CNC',conv:'Conventionnel',tour:'Tour'},DEFM={conv:'Fraiseuse',tour:'Tour'};
 const q=s=>document.querySelector(s),mod=(a,b)=>((a%b)+b)%b,esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const monday=dt=>{const x=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());x.setDate(x.getDate()-mod(x.getDay()-1,7));return x};
-let T0=monday(new Date());T0.setDate(T0.getDate()-7);const DAYS=84,ZH=14;
+let T0=monday(new Date());T0.setDate(T0.getDate()-7);const DAYS=84;let ZH=14;
 let V='art',ZM='12',SC={},TASKS={},dr=null,cur=null;
 try{V=localStorage.getItem('planV')||'art';ZM=localStorage.getItem('planZ')||'12'}catch(e){}
 const isH=()=>ZM==='h',Z=()=>+ZM,adm=()=>ROLE==='admin';
@@ -786,6 +786,8 @@ function renderPlan(){
   const todo=all.filter(t=>!t.s&&!t.done&&vis(t));
   q('#pl-todo').textContent=todo.length?todo.length+' opération(s) à planifier'+(adm()?' : utilisez les boutons « + » sous chaque article (vue Par article).':'.'):'Toutes les opérations en cours sont planifiées.';
   const sl=q('#pl-cd')?.scrollLeft,st=q('#pl-cd')?.scrollTop;let h='';
+  // Jour view: 2 full days fill the visible width
+  const oz=ZH;ZH=Math.max(14,((q('#pl-out').clientWidth||1200)-272)/48);
   if(V==='art'){h+=hdr('Client › Projet › Article');
     const projs=Object.entries(data).sort((a,b)=>(a[1].client||'').localeCompare(b[1].client||'','fr',{sensitivity:'base'})||String(a[1].due).localeCompare(String(b[1].due)));let lc=null;
     for(const [id,p] of projs){const arts=Object.entries(p.articles||{}).sort((a,b)=>a[0].localeCompare(b[0])).map(([k])=>all.filter(t=>t.id===id&&t.k===k&&vis(t)&&(t.s||!t.done))).filter(x=>x.length);if(!arts.length)continue;
@@ -808,7 +810,8 @@ function renderPlan(){
         blk+=`<div class="pl-row" data-m="${esc(m)}" style="height:${Math.max(1,lanes.length)*28+12}px"><div class="pl-lab"><small>${ts.length} opération(s) planifiée(s)</small></div>${tl(ts.map(t=>bar(t,t.p.code+' '+t.a.name,6+t._l*28)).join(''))}</div>`}
       if(blk)h+=`<div class="pl-row pl-typ" style="height:28px"><div class="pl-lab">${title}</div>${tl('',false)}</div>`+blk}}
   out.innerHTML=`<div class="pl-card" id="pl-cd"><div class="pl-g">${h}${closed(isH()?54:30)}<div class="pl-now" style="left:${X(NOW())+270}px"></div></div></div>`;
-  const cd=q('#pl-cd');if(sl!=null){cd.scrollLeft=sl;cd.scrollTop=st}else cd.scrollLeft=Math.max(0,X(NOW())-(isH()?30*ZH:7*Z()));
+  const cd=q('#pl-cd');if(sl!=null){cd.scrollLeft=sl*ZH/oz;cd.scrollTop=st}else cd.scrollLeft=isH()?Math.floor(NOW()/24)*24*ZH:Math.max(0,X(NOW())-7*Z());
+  cd.addEventListener('scroll',plLbl,{passive:true});plLbl();
 }
 window.renderPlan=renderPlan;
 window.syncPlanDates=()=>{if(!adm())return;for(const [id,p] of Object.entries(data))for(const [k,a] of Object.entries(p.articles||{})){if(!a.plan)continue;const first=Object.values(a.plan).map(x=>x&&x.s).filter(Boolean).sort()[0]||'';if(first&&first!==(a.dates?.plan||''))save(id,k,{dates:{plan:first}})}};
@@ -816,8 +819,15 @@ const keepScroll=fn=>{const cd=q('#pl-cd');fn();if(cd&&q('#pl-cd'))q('#pl-cd').s
 function setBtns(){document.querySelectorAll('#pl-vw button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));document.querySelectorAll('#pl-zm button').forEach(b=>b.classList.toggle('on',b.dataset.z===ZM))}
 document.querySelectorAll('#pl-vw button').forEach(b=>b.onclick=()=>{V=b.dataset.v;try{localStorage.setItem('planV',V)}catch(e){}setBtns();q('#pl-out').innerHTML='';renderPlan()});
 document.querySelectorAll('#pl-zm button').forEach(b=>b.onclick=()=>{ZM=b.dataset.z;try{localStorage.setItem('planZ',ZM)}catch(e){}setBtns();q('#pl-out').innerHTML='';renderPlan()});
-q('#pl-prev').onclick=()=>{T0.setDate(T0.getDate()-28);q('#pl-out').innerHTML='';renderPlan();q('#pl-cd').scrollLeft=0};
-q('#pl-next').onclick=()=>{T0.setDate(T0.getDate()+28);q('#pl-out').innerHTML='';renderPlan();q('#pl-cd').scrollLeft=0};
+const vday=()=>{const cd=q('#pl-cd');return cd?Math.round(cd.scrollLeft/(isH()?24*ZH:Z())):0};
+const fdl=(n,o)=>new Date(ds(n)+'T00:00').toLocaleDateString('fr-FR',o||{weekday:'short',day:'2-digit',month:'short'});
+function plLbl(){const n=vday(),t=Math.floor(NOW()/24),b=q('#pl-today');
+  b.textContent=isH()?(n===t?'Aujourd’hui · ':'')+fdl(n)+' – '+fdl(n+1):'Du '+fdl(n,{day:'2-digit',month:'short',year:'numeric'});b.title='Revenir à aujourd’hui';q('#pl-prev').title=isH()?'2 jours avant':'4 semaines avant';q('#pl-next').title=isH()?'2 jours après':'4 semaines après'}
+// Jour: one click = 2 days; other views: 4 weeks
+function plGo(dir){if(!isH()){T0.setDate(T0.getDate()+dir*28);q('#pl-out').innerHTML='';renderPlan();q('#pl-cd').scrollLeft=0;plLbl();return}
+  let n=vday()+dir*2;if(n<0||n+2>DAYS){const sh=n<0?-28:28;T0.setDate(T0.getDate()+sh);n-=sh;q('#pl-out').innerHTML='';renderPlan()}
+  q('#pl-cd').scrollLeft=n*24*ZH;plLbl()}
+q('#pl-prev').onclick=()=>plGo(-1);q('#pl-next').onclick=()=>plGo(1);
 q('#pl-today').onclick=()=>{T0=monday(new Date());T0.setDate(T0.getDate()-7);q('#pl-out').innerHTML='';renderPlan()};
 q('#pl-fc').onchange=q('#pl-fm').onchange=()=>renderPlan();setBtns();
 const og=(l,arr,sel)=>{const g=document.createElement('optgroup');g.label=l;arr.forEach(m=>g.appendChild(new Option(m,m)));sel.appendChild(g)};
