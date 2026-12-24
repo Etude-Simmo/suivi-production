@@ -664,6 +664,9 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
   }
   async function loadRole(){
     try{const {data:{session}}=await sb.auth.getSession();if(!session)return;
+      // Machine accounts see only their machine in Planification (emails kept as SHA-256 so the public repo doesn't list them)
+      try{const hx=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(session.user.email||'').trim().toLowerCase())))].map(b=>b.toString(16).padStart(2,'0')).join('');
+        window.PLLOCK={'3097c774e166f040a69b122f61262f2f018c5f50f2c11fd30dbe50812d882871':'Wannan','d0a5c2a2efbbd7dca144233616c7f0ae7bbfcfdd1d9ce083ac19db282e8bfc55':'VF2','4d375ad413814558d59ae574917e21584d96d72eb2b710d4324c4d10074f2b86':'VF4','1a07c451b63501b71db8854d03a41c9f6329730b60cab53c7118ed741ef60e7c':'Hartford'}[hx]||''}catch(e){window.PLLOCK=''}
       const {data:r,error}=await sb.from('user_roles').select('role').eq('user_id',session.user.id).maybeSingle();
       ROLE=!error&&['admin','ajusteur'].includes(r?.role)?r.role:'operateur';var roleErr=error?' (rôles non configurés dans Supabase)':'';
       if(!error&&!r){const {data:ok,error:e3}=await sb.rpc('has_access');if(!e3&&ok===false){ROLE='pending';main.hidden=true;$('auth').hidden=false;$('login').hidden=true;$('signup').hidden=true;$('pending').hidden=false;data={};return}}
@@ -701,7 +704,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
       refresh();
     }).subscribe();
   }
-  function stop(){started=false;ROLE='operateur';roleReady=false;col=null;data={};$('list').textContent='';if(channel){sb.removeChannel(channel);channel=null}}
+  function stop(){started=false;window.PLLOCK='';ROLE='operateur';roleReady=false;col=null;data={};$('list').textContent='';if(channel){sb.removeChannel(channel);channel=null}}
   sb.rpc('signup_open').then(({data:ok})=>{if(ok===true)$('tosignup').hidden=false},()=>{});
   $('tosignup').onclick=()=>{$('login').hidden=true;$('signup').hidden=false;$('autherr').textContent='';$('authok').textContent=''};
   $('tologin').onclick=()=>{$('signup').hidden=true;$('login').hidden=false;$('autherr').textContent=''};
@@ -780,6 +783,7 @@ function closed(top){let h='',a=null;for(let g=0;g<=DAYS*24;g++){const o=g==DAYS
 function openH(a,b){let n=0;for(let g=a;g<b;g++)if(open(g))n++;return n}
 function renderPlan(){
   const out=q('#pl-out');if(!out)return;SC={};q('#planpage').classList.toggle('adm',adm());q('#planpage').classList.toggle('op',!adm());
+  if(window.PLLOCK){q('#pl-fm').value=window.PLLOCK;q('#pl-fm').disabled=true}else q('#pl-fm').disabled=false;
   const all=collect(),fc=q('#pl-fc').value,fm=q('#pl-fm').value;
   const clients=[...new Set(Object.values(data).map(p=>(p.client||'Sans client').trim()))].sort((a,b)=>a.localeCompare(b,'fr'));
   const fcs=q('#pl-fc');if(fcs.options.length-1!==clients.length){fcs.length=1;clients.forEach(c=>fcs.add(new Option(c,c)));fcs.value=clients.includes(fc)?fc:''}
