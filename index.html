@@ -376,7 +376,7 @@ function renderKPI(){const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp
   const [y,m]=mi.value.split('-').map(Number),from=mi.value+'-01',last=new Date(y,m,0).getDate(),to=mi.value+'-'+String(last).padStart(2,'0');
   $('kp-per').textContent='Occupation calculée du 01/'+String(m).padStart(2,'0')+' au '+last+'/'+String(m).padStart(2,'0')+'/'+y;
   const L=window.planLoad?window.planLoad(from,to):{},f=x=>String(Math.round(x*10)/10).replace('.',',');
-  $('kp-occn').textContent='Heures planifiées sur la machine ÷ heures d’ouverture de l’atelier (postes + week-ends ouverts) sur la période.';
+  $('kp-occn').textContent='Heures planifiées sur la machine ÷ heures d’ouverture de l’atelier (postes + week-ends ouverts) sur la période. CNC : postes 6–14, 14–22, 22–6 (samedi 6–13). Conventionnel : 8h–17h avec pause 12h–12h30 (samedi 8h–13h).';
   $('kp-occ').innerHTML=Object.entries(L).map(([mc,{h,open}])=>{const r=open?h/open*100:0;return`<div class="kp-r"><b>${mc}</b><div class="kp-bar"><i class="${r>100?'hi':''}" style="width:${Math.min(100,r)}%"></i></div><small><b>${Math.round(r)} %</b> · ${f(h)} / ${f(open)} h</small></div>`}).join('');
   const fr=x=>x?x.split('-').reverse().join('/'):'—';
   $('kp-list').innerHTML=n?'<table><tr><th>Projet</th><th>Client</th><th>Livraison prévue</th><th>Livré le</th><th>Heures réelles / estimées</th></tr>'+ps.map(([p,i])=>`<tr><td>${esc(p.code||'')} ${esc(p.name||'')}</td><td>${esc(p.client||'')}</td><td>${fr(p.due)}</td><td class="${i.liv?(i.onTime?'ok':'over'):''}">${fr(i.liv)}</td><td class="${i.est?(i.inHours?'ok':'over'):''}">${f(i.real)} / ${f(i.est)} h</td></tr>`).join('')+'</table>':'<p class="dsub">Aucun projet.</p>'}
