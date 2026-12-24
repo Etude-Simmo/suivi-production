@@ -380,6 +380,10 @@ function syncOF(manual){
   if(m&&(manual||r.created||r.updated))m.textContent=r.created+' OF créé(s), '+r.updated+' mis à jour depuis les projets.';
 }
 let ofLoaded=false;
+// Data reset: a '__reset' row {at} makes every browser drop its local OFs once (OFs made after the reset stay)
+function applyReset(d){const at=d&&d.at;if(!at)return;try{if(localStorage.getItem('simmo_reset_seen')===at)return;
+  Object.keys(localStorage).filter(k=>/^simmo_(pr_fo_07|pass_op)/.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.setItem('simmo_reset_seen',at)}catch(e){return}
+  if(ofLoaded)location.reload()}
 function setRealFromOF(ofNo,op,hours,extra){
   const mm=String(ofNo||'').trim().match(/^(.*)-(\d+)$/);if(!mm)return false;const code=mm[1].trim(),n=parseInt(mm[2],10);
   for(const [id,p] of Object.entries(data)){if(String(p.code||'').trim()!==code)continue;
@@ -660,6 +664,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
   async function load(){
     const {data:rows,error}=await sb.from('projects').select('id,data');
     if(error){say('Lecture des projets impossible. Rechargez la page.');return}
+    const rz=rows.find(r=>r.id==='__reset');if(rz)applyReset(rz.data);
     const cr=rows.find(r=>r.id==='__planif');if(cr)window.PLCAL=cr.data||{ov:[]};const er=rows.find(r=>r.id==='__equipes');if(er)window.EQ=er.data;const xr=rows.find(r=>r.id==='__clients');if(xr)window.CLX=xr.data;applyClients();data=Object.fromEntries(rows.filter(r=>!r.id.startsWith('__')).map(r=>[r.id,r.data]));render();
   }
   async function loadRole(){
@@ -697,6 +702,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
     $('backup').hidden=false;document.querySelector('#f button').disabled=false;
     load();
     channel=sb.channel('projects').on('postgres_changes',{event:'*',schema:'public',table:'projects'},pl=>{
+      if(pl.new&&pl.new.id==='__reset'){applyReset(pl.new.data);return}
       if(pl.new&&pl.new.id==='__clients'){window.CLX=pl.new.data;applyClients();location.hash==='#clients'&&renderClients();return}
       if((pl.new&&pl.new.id==='__equipes')||(pl.old&&pl.old.id==='__equipes')){if(pl.new?.data)window.EQ=pl.new.data;window.renderEq&&location.hash==='#equipes'&&window.renderEq();return}
       if((pl.new&&pl.new.id==='__planif')||(pl.old&&pl.old.id==='__planif')){if(pl.new?.data)window.PLCAL=pl.new.data;window.renderPlan&&location.hash==='#planification'&&window.renderPlan();return}
