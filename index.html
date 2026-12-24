@@ -377,7 +377,7 @@ function renderKPI(){const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp
   $('kp-per').textContent='Occupation calculée du 01/'+String(m).padStart(2,'0')+' au '+last+'/'+String(m).padStart(2,'0')+'/'+y;
   const L=window.planLoad?window.planLoad(from,to):{},f=x=>String(Math.round(x*10)/10).replace('.',',');
   $('kp-occn').textContent='Heures planifiées sur la machine ÷ heures d’ouverture de l’atelier (postes + week-ends ouverts) sur la période.';
-  $('kp-occ').innerHTML=Object.entries(L).map(([mc,{h,open}])=>{const r=open?h/open*100:0;return`<div class="kp-r"><b>${mc}</b><div class="kp-bar"><i class="${r>100?'hi':''}" style="width:${Math.min(100,r)}%"></i></div><small><b>${Math.round(r)} %</b> · ${f(h)} / ${open} h</small></div>`}).join('');
+  $('kp-occ').innerHTML=Object.entries(L).map(([mc,{h,open}])=>{const r=open?h/open*100:0;return`<div class="kp-r"><b>${mc}</b><div class="kp-bar"><i class="${r>100?'hi':''}" style="width:${Math.min(100,r)}%"></i></div><small><b>${Math.round(r)} %</b> · ${f(h)} / ${f(open)} h</small></div>`}).join('');
   const fr=x=>x?x.split('-').reverse().join('/'):'—';
   $('kp-list').innerHTML=n?'<table><tr><th>Projet</th><th>Client</th><th>Livraison prévue</th><th>Livré le</th><th>Heures réelles / estimées</th></tr>'+ps.map(([p,i])=>`<tr><td>${esc(p.code||'')} ${esc(p.name||'')}</td><td>${esc(p.client||'')}</td><td>${fr(p.due)}</td><td class="${i.liv?(i.onTime?'ok':'over'):''}">${fr(i.liv)}</td><td class="${i.est?(i.inHours?'ok':'over'):''}">${f(i.real)} / ${f(i.est)} h</td></tr>`).join('')+'</table>':'<p class="dsub">Aucun projet.</p>'}
 $('kp-m').onchange=()=>renderKPI();
@@ -777,14 +777,14 @@ const fd=n=>new Date(ds(n)+'T00:00').toLocaleDateString('fr-FR',{weekday:'short'
 const hm=x=>{const m=Math.round(x*60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')},fg=g=>{const m=Math.round(g*60);return fd(Math.floor(m/1440))+' '+hm(mod(m,1440)/60)},fh=x=>{const m=Math.round(x*60);return Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
 const cal=()=>window.PLCAL||(window.PLCAL={ov:[]});
 const isOv=n=>(cal().ov||[]).includes(ds(n));
-// cv = conventional machines (Rectifieuse, Fraiseuse, Tour): Mon–Fri 8–17, Sat 8–13 (and 8–17 on an opened weekend day)
+// cv = conventional machines (Rectifieuse, Fraiseuse, Tour, Perceuse): Mon–Fri 8–17 with a 12–12h30 break, Sat 8–13 (opened weekend day = weekday hours)
 function open(g,cv){const n=Math.floor(g/24),wd=mod(n,7),hr=mod(g,24);
-  if(cv){if(isOv(n))return hr>=8&&hr<17;return wd<5?hr>=8&&hr<17:wd==5?hr>=8&&hr<13:false}
+  if(cv){const day=hr>=8&&hr<17&&!(hr>=12&&hr<12.5);if(isOv(n))return day;return wd<5?day:wd==5?hr>=8&&hr<13:false}
   if((hr>=6&&isOv(n))||(hr<6&&isOv(n-1)))return true;
   if(wd==0)return hr>=6;if(wd<5)return true;if(wd==5)return hr<13;return false}
-function sched(s,sh,h,sm,cv){let g=(d(s)*24+(+sh||0))*60+(+sm||0),rem=Math.max(1,Math.round((+h||1)*60)),guard=0;const hr=()=>Math.floor(g/60),skip=()=>{while(!open(hr(),cv)&&guard++<2000)g=(hr()+1)*60};
+function sched(s,sh,h,sm,cv){let g=(d(s)*24+(+sh||0))*60+(+sm||0),rem=Math.max(1,Math.round((+h||1)*60)),guard=0;const hr=()=>Math.floor(g/30)/2,skip=()=>{while(!open(hr(),cv)&&guard++<4000)g=(hr()+.5)*60};
   skip();const g0=g,segs=[];let a=g;
-  while(rem>0&&guard++<20000){if(open(hr(),cv)){const c=Math.min(rem,(hr()+1)*60-g);g+=c;rem-=c}else{segs.push([a/60,g/60]);skip();a=g}}
+  while(rem>0&&guard++<40000){if(open(hr(),cv)){const c=Math.min(rem,(hr()+.5)*60-g);g+=c;rem-=c}else{segs.push([a/60,g/60]);skip();a=g}}
   segs.push([a/60,g/60]);return{g0:g0/60,g1:g/60,segs}}
 const S=t=>SC[t.key]||(SC[t.key]=sched(t.s,t.sh,t.h,t.sm,t.cv));
 const NOW=()=>(Date.now()-T0)/36e5;
@@ -815,7 +815,7 @@ function hdr(lbl){let h='';
 const gbg=()=>isH()?`background-image:linear-gradient(to right,#94a3b8 1px,transparent 1px),linear-gradient(to right,#eef2f6 1px,transparent 1px);background-size:${24*ZH}px 100%,${2*ZH}px 100%`:`background-image:linear-gradient(to right,#e2e8f0 1px,transparent 1px);background-size:${7*Z()}px 100%`;
 const tl=(inner,grid=true)=>`<div class="pl-tl" style="width:${W()}px;${grid?gbg():''}">${inner}</div>`;
 function closed(top){let h='',a=null;for(let g=0;g<=DAYS*24;g++){const o=g==DAYS*24||open(g);if(!o&&a==null)a=g;if(o&&a!=null){h+=`<div class="pl-off" style="top:${top}px;left:${X(a)+270}px;width:${X(g)-X(a)}px"></div>`;a=null}}return h}
-function openH(a,b,cv){let n=0;for(let g=a;g<b;g++)if(open(g,cv))n++;return n}
+function openH(a,b,cv){let n=0;for(let g=a;g<b;g+=.5)if(open(g,cv))n+=.5;return n}
 function renderPlan(){
   const out=q('#pl-out');if(!out)return;SC={};q('#planpage').classList.toggle('adm',adm());q('#planpage').classList.toggle('op',!adm());
   if(window.PLLOCK){q('#pl-fm').value=window.PLLOCK;q('#pl-fm').disabled=true}else q('#pl-fm').disabled=false;
@@ -858,7 +858,7 @@ window.renderPlan=renderPlan;
 window.planLoad=(from,to)=>{SC={};const a=d(from)*24,b=(d(to)+1)*24,op=openH(a,b),opv=openH(a,b,true);
   const res={};MC.forEach(m=>res[m]={h:0,open:op});MV.forEach(m=>res[m]={h:0,open:opv});
   collect().forEach(t=>{if(!t.s||!t.m)return;const ms=String(t.m).split('+').map(x=>x.trim()).filter(Boolean);
-    S(t).segs.forEach(([x,y])=>{const o=Math.max(0,Math.min(y,b)-Math.max(x,a));if(o)ms.forEach(m=>{(res[m]||(res[m]={h:0,open:op})).h+=o/ms.length})})});
+    S(t).segs.forEach(([x,y])=>{const o=Math.max(0,Math.min(y,b)-Math.max(x,a));if(o)ms.forEach(m=>{(res[m]||(res[m]={h:0,open:t.cv?opv:op})).h+=o/ms.length})})});
   return res};
 window.syncPlanDates=()=>{if(!adm())return;for(const [id,p] of Object.entries(data))for(const [k,a] of Object.entries(p.articles||{})){if(!a.plan)continue;const first=Object.values(a.plan).map(x=>x&&x.s).filter(Boolean).sort()[0]||'';if(first&&first!==(a.dates?.plan||''))save(id,k,{dates:{plan:first}})}};
 const keepScroll=fn=>{const cd=q('#pl-cd');fn();if(cd&&q('#pl-cd'))q('#pl-cd').scrollLeft=cd.scrollLeft};
