@@ -777,14 +777,16 @@ const fd=n=>new Date(ds(n)+'T00:00').toLocaleDateString('fr-FR',{weekday:'short'
 const hm=x=>{const m=Math.round(x*60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')},fg=g=>{const m=Math.round(g*60);return fd(Math.floor(m/1440))+' '+hm(mod(m,1440)/60)},fh=x=>{const m=Math.round(x*60);return Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
 const cal=()=>window.PLCAL||(window.PLCAL={ov:[]});
 const isOv=n=>(cal().ov||[]).includes(ds(n));
-function open(g){const n=Math.floor(g/24),wd=mod(n,7),hr=mod(g,24);
+// cv = conventional machines (Rectifieuse, Fraiseuse, Tour): Mon–Fri 8–17, Sat 8–13 (and 8–17 on an opened weekend day)
+function open(g,cv){const n=Math.floor(g/24),wd=mod(n,7),hr=mod(g,24);
+  if(cv){if(isOv(n))return hr>=8&&hr<17;return wd<5?hr>=8&&hr<17:wd==5?hr>=8&&hr<13:false}
   if((hr>=6&&isOv(n))||(hr<6&&isOv(n-1)))return true;
   if(wd==0)return hr>=6;if(wd<5)return true;if(wd==5)return hr<13;return false}
-function sched(s,sh,h,sm){let g=(d(s)*24+(+sh||0))*60+(+sm||0),rem=Math.max(1,Math.round((+h||1)*60)),guard=0;const hr=()=>Math.floor(g/60),skip=()=>{while(!open(hr())&&guard++<2000)g=(hr()+1)*60};
+function sched(s,sh,h,sm,cv){let g=(d(s)*24+(+sh||0))*60+(+sm||0),rem=Math.max(1,Math.round((+h||1)*60)),guard=0;const hr=()=>Math.floor(g/60),skip=()=>{while(!open(hr(),cv)&&guard++<2000)g=(hr()+1)*60};
   skip();const g0=g,segs=[];let a=g;
-  while(rem>0&&guard++<20000){if(open(hr())){const c=Math.min(rem,(hr()+1)*60-g);g+=c;rem-=c}else{segs.push([a/60,g/60]);skip();a=g}}
+  while(rem>0&&guard++<20000){if(open(hr(),cv)){const c=Math.min(rem,(hr()+1)*60-g);g+=c;rem-=c}else{segs.push([a/60,g/60]);skip();a=g}}
   segs.push([a/60,g/60]);return{g0:g0/60,g1:g/60,segs}}
-const S=t=>SC[t.key]||(SC[t.key]=sched(t.s,t.sh,t.h,t.sm));
+const S=t=>SC[t.key]||(SC[t.key]=sched(t.s,t.sh,t.h,t.sm,t.cv));
 const NOW=()=>(Date.now()-T0)/36e5;
 function collect(){TASKS={};const list=[];
   for(const [id,p] of Object.entries(data)){const arts=Object.entries(p.articles||{}).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -813,7 +815,7 @@ function hdr(lbl){let h='';
 const gbg=()=>isH()?`background-image:linear-gradient(to right,#94a3b8 1px,transparent 1px),linear-gradient(to right,#eef2f6 1px,transparent 1px);background-size:${24*ZH}px 100%,${2*ZH}px 100%`:`background-image:linear-gradient(to right,#e2e8f0 1px,transparent 1px);background-size:${7*Z()}px 100%`;
 const tl=(inner,grid=true)=>`<div class="pl-tl" style="width:${W()}px;${grid?gbg():''}">${inner}</div>`;
 function closed(top){let h='',a=null;for(let g=0;g<=DAYS*24;g++){const o=g==DAYS*24||open(g);if(!o&&a==null)a=g;if(o&&a!=null){h+=`<div class="pl-off" style="top:${top}px;left:${X(a)+270}px;width:${X(g)-X(a)}px"></div>`;a=null}}return h}
-function openH(a,b){let n=0;for(let g=a;g<b;g++)if(open(g))n++;return n}
+function openH(a,b,cv){let n=0;for(let g=a;g<b;g++)if(open(g,cv))n++;return n}
 function renderPlan(){
   const out=q('#pl-out');if(!out)return;SC={};q('#planpage').classList.toggle('adm',adm());q('#planpage').classList.toggle('op',!adm());
   if(window.PLLOCK){q('#pl-fm').value=window.PLLOCK;q('#pl-fm').disabled=true}else q('#pl-fm').disabled=false;
@@ -841,7 +843,7 @@ function renderPlan(){
         const lanes=[];ts.sort((a,b)=>S(a).g0-S(b).g0).forEach(t=>{let l=lanes.findIndex(e=>e<=S(t).g0);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=S(t).g1;t._l=l});
         const bk=[];if(isH())for(let n=0;n<DAYS;n++){bk.push([n*24-2,n*24+6]);bk.push([n*24+6,n*24+14]);bk.push([n*24+14,n*24+22])}else for(let w=0;w<DAYS/7;w++)bk.push([w*168,w*168+168]);
         let wk='',over=false;
-        if(m)bk.forEach(([a0,a1])=>{const a=Math.max(0,a0),cp=openH(a,a1);if(!cp)return;let hrs=0;
+        if(m)bk.forEach(([a0,a1])=>{const a=Math.max(0,a0),cp=openH(a,a1,MV.includes(m));if(!cp)return;let hrs=0;
           ts.forEach(t=>S(t).segs.forEach(([x,y])=>{hrs+=Math.max(0,Math.min(y,a1)-Math.max(x,a))/String(t.m).split('+').length}));hrs=Math.round(hrs*10)/10;const r=hrs/cp;if(r>1.001)over=true;
           wk+=`<div class="pl-cell ${r>1.001?'ovr':'okc'}" style="left:${X(a)+2}px;width:${X(a1)-X(a)-4}px">${hrs?String(hrs).replace('.',',')+' / '+cp+' h':''}</div>`});
         blk+=`<div class="pl-row pl-grp" style="height:34px${over?';background:#fff5f6':''}"><div class="pl-lab" style="flex-direction:row;align-items:center;gap:8px"><b style="font-size:14px">${m||'CNC non affectée'}</b><small>${m?(isH()?'charge par poste':'charge par semaine'):'choisissez une machine'}</small></div>${tl(wk,false)}</div>`;
@@ -853,8 +855,8 @@ function renderPlan(){
 }
 window.renderPlan=renderPlan;
 // KPI: planned hours per machine vs open hours between two dates (inclusive), same calendar as the planning
-window.planLoad=(from,to)=>{SC={};const a=d(from)*24,b=(d(to)+1)*24;let op=0;for(let g=a;g<b;g++)if(open(g))op++;
-  const res={};[...MC,...MV].forEach(m=>res[m]={h:0,open:op});
+window.planLoad=(from,to)=>{SC={};const a=d(from)*24,b=(d(to)+1)*24,op=openH(a,b),opv=openH(a,b,true);
+  const res={};MC.forEach(m=>res[m]={h:0,open:op});MV.forEach(m=>res[m]={h:0,open:opv});
   collect().forEach(t=>{if(!t.s||!t.m)return;const ms=String(t.m).split('+').map(x=>x.trim()).filter(Boolean);
     S(t).segs.forEach(([x,y])=>{const o=Math.max(0,Math.min(y,b)-Math.max(x,a));if(o)ms.forEach(m=>{(res[m]||(res[m]={h:0,open:op})).h+=o/ms.length})})});
   return res};
@@ -891,7 +893,7 @@ document.addEventListener('pointerup',e=>{if(!dr)return;const{t,moved,x,bs}=dr;d
   if(Object.keys(patch).length){patch.h=t.h;if(!('m' in patch)&&t.m)patch.m=t.m;store(t,patch)}else renderPlan()});
 const pm=q('#pl-pm');
 const durV=()=>Math.max(5/60,(+q('#pl-ph').value||0)+(+q('#pl-pdm').value||0)/60);
-function upd(){const r=sched(q('#pl-ps').value||iso(new Date()),q('#pl-psh').value,durV(),q('#pl-psm').value);q('#pl-pe').value=fg(r.g1)+(r.g1>(d(cur.p.due)+1)*24?' ⚠ après la livraison':'')}
+function upd(){const r=sched(q('#pl-ps').value||iso(new Date()),q('#pl-psh').value,durV(),q('#pl-psm').value,cur&&cur.cv);q('#pl-pe').value=fg(r.g1)+(r.g1>(d(cur.p.due)+1)*24?' ⚠ après la livraison':'')}
 ['#pl-ps','#pl-psh','#pl-psm','#pl-ph','#pl-pdm'].forEach(s=>q(s).oninput=q(s).onchange=upd);
 function openPan(t){if(!t)return;cur=t;q('#pl-pt').textContent=t.of+' · '+t.a.name;
   q('#pl-pp').textContent=PLOPS[t.op]+' · '+(t.p.client||'')+' · livraison prévue '+String(t.p.due||'').split('-').reverse().join('/')+(t.est?' · estimé '+Math.round(t.est*10)/10+' h':'')+(t.r?' · réalisé '+t.r+' h':'');
