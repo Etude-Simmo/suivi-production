@@ -417,7 +417,7 @@ function purgeOF(code){
 }
 let ROLE='operateur',roleReady=false;const OPOK=['#of','#livraisons','#planification','#equipes'];window.PLCAL={ov:[]};
 function applyRole(){const op=ROLE!=='admin';document.body.classList.toggle('role-op',op);
-  try{const fd=$('offrm').contentDocument;if(fd&&fd.body){fd.body.classList.toggle('role-op',op);fd.body.classList.toggle('role-ofv',ROLE==='operateur_of')}}catch(e){}
+  try{const fd=$('offrm').contentDocument;if(fd&&fd.body){fd.body.classList.toggle('role-op',op);fd.body.classList.toggle('role-ofv',ROLE==='ajusteur')}}catch(e){}
   if(roleReady&&op&&!OPOK.includes(location.hash))location.hash='#of'}
 let pendOF=null;
 const ofHome=()=>{const f=$('offrm').contentWindow;if(pendOF&&f&&typeof f.openGeneratedOF==='function'){const n=pendOF;pendOF=null;f.openGeneratedOF(n);return}if(f&&typeof f.switchTab==='function')f.switchTab(ROLE==='admin'?'import':'form')};
@@ -665,10 +665,10 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
   async function loadRole(){
     try{const {data:{session}}=await sb.auth.getSession();if(!session)return;
       const {data:r,error}=await sb.from('user_roles').select('role').eq('user_id',session.user.id).maybeSingle();
-      ROLE=!error&&['admin','operateur_of'].includes(r?.role)?r.role:'operateur';var roleErr=error?' (rôles non configurés dans Supabase)':'';
+      ROLE=!error&&['admin','ajusteur'].includes(r?.role)?r.role:'operateur';var roleErr=error?' (rôles non configurés dans Supabase)':'';
       if(!error&&!r){const {data:ok,error:e3}=await sb.rpc('has_access');if(!e3&&ok===false){ROLE='pending';main.hidden=true;$('auth').hidden=false;$('login').hidden=true;$('signup').hidden=true;$('pending').hidden=false;data={};return}}
     }catch(e){ROLE='operateur';var roleErr=' (rôle illisible)'}
-    roleReady=true;$('roleb').textContent=({admin:'Administrateur',operateur_of:'Opérateur OF'}[ROLE]||'Opérateur')+(roleErr||'');applyRole();show();
+    roleReady=true;$('roleb').textContent=({admin:'Administrateur',ajusteur:'Ajusteur'}[ROLE]||'Opérateur')+(roleErr||'');applyRole();show();
   }
   window.loadUsers=async()=>{
     const box=$('ulist'), msg=$('umsg');msg.textContent='';
@@ -679,7 +679,7 @@ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
     for(const u of users){const tr=body.insertRow();tr.insertCell().textContent=u.email||'';
       tr.insertCell().textContent=u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'Jamais';
       const c=tr.insertCell(),g=el('span',null,'rolesw');
-      for(const [v,lab] of [['en_attente','En attente'],['operateur','Opérateur'],['operateur_of','Opérateur OF'],['admin','Administrateur']]){const b=el('button',lab,v==='en_attente'?'pend':null);b.type='button';b.setAttribute('aria-pressed',String(u.role===v));
+      for(const [v,lab] of [['en_attente','En attente'],['operateur','Opérateur'],['ajusteur','Ajusteur'],['admin','Administrateur']]){const b=el('button',lab,v==='en_attente'?'pend':null);b.type='button';b.setAttribute('aria-pressed',String(u.role===v));
         if(u.id===session?.user?.id){b.disabled=true;b.title='Vous ne pouvez pas changer votre propre profil'}
         b.onclick=async()=>{if(u.role===v)return;const {error:e2}=await sb.rpc('set_user_role',{target:u.id,new_role:v});
           if(e2){msg.textContent='Changement refusé : '+e2.message;return}msg.textContent=(u.email||'')+' est maintenant '+lab.toLowerCase()+'.';window.loadUsers()};g.append(b)}
