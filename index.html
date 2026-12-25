@@ -51,6 +51,7 @@ td span,td select,td progress{display:block;margin:0 auto 4px}td input[type=numb
 #kpipage .kp-h{margin:6px 0 4px}#kpipage .kp-occ{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;max-width:900px}#kpipage .kp-r{display:grid;grid-template-columns:130px 1fr 150px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid #eef2f6}#kpipage .kp-r:first-child{border-top:0}
 #kpipage .kp-bar{height:14px;background:#eef2f6;border-radius:7px;overflow:hidden}#kpipage .kp-bar i{display:block;height:100%;background:#00A19A}#kpipage .kp-bar i.hi{background:#e11d48}#kpipage .kp-r b{font-size:15px}#kpipage .kp-r small{color:#64748b;text-align:right}
 #kpipage .kp-det{margin-top:18px;max-width:900px}#kpipage .kp-det table{width:100%;border-collapse:collapse;background:var(--card)}#kpipage .kp-det th{background:#1d2530;color:#fff;text-align:left;padding:8px}#kpipage .kp-det td{padding:7px 8px;border-top:1px solid var(--line);text-align:left}#kpipage td span{display:inline}#kpipage .ok{color:#059669;font-weight:600}#kpipage .over{color:#e11d48;font-weight:600}
+#list .addart{margin:10px 0}#list .addart summary{cursor:pointer;color:#00A19A;font-weight:700;display:inline-block}#list .addart form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}#list .addart label{display:flex;flex-direction:column;font-size:13px;gap:4px}#list .addart input{width:150px}#list .addart small{flex-basis:100%;color:#b45309}
 #clientpage .cl-tb{display:flex;gap:12px;align-items:center;margin-bottom:12px}#clientpage .cl-tb input{max-width:360px}
 #clientpage .cl-add{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}#clientpage .cl-add label{flex:none}
 #clientpage .cl-card{max-width:700px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto}#clientpage table{width:100%;border-collapse:collapse}#clientpage th{background:#1d2530;color:#fff;text-align:left;padding:10px}#clientpage td{padding:9px 10px;border-top:1px solid var(--line);text-align:left}
@@ -544,6 +545,7 @@ function render(){
     requestAnimationFrame(()=>wrap.scrollLeft=scrolls[id]||0);}
     const re=el('label','Recharger le chiffrage (met à jour les temps estimés)'), rf=el('input');rf.type='file';rf.accept='.xlsm,.xlsx';
     rf.onchange=()=>reload(id,rf.files[0]);re.append(rf);d.append(re);
+    d.append(addArtForm(id,p,arts));
     const del=el('button','Supprimer le projet','del');
     del.onclick=async()=>{ if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Cliquer encore pour supprimer';return}
       try{ if(col) await col.doc(id).delete(); const code=data[id]?.code;delete data[id];purgeOF(code);render() }catch(e){say('Suppression refusée.')} };
@@ -638,6 +640,23 @@ async function save(id,k,patch){
   try{ if(col) await col.doc(id).update({articles:{[k]:patch}}) }
   catch(e){data[id]=before;render();say('Modification non enregistrée. Vérifiez vos droits et réessayez.')}
 }
+// Add an article by hand to an existing project
+const ADD={};// open state + typed values survive re-renders
+function addArtForm(id,p,arts){const st0=ADD[id]||(ADD[id]={open:false,v:{}}),box=el('details',null,'addart'),sm=el('summary','+ Ajouter un article');box.append(sm);box.open=st0.open;box.ontoggle=()=>st0.open=box.open;
+  const f=el('form');const fld=(lab,name,type,extra)=>{const l=el('label',lab),i=el('input');i.name=name;i.type=type||'text';Object.assign(i,extra||{});if(name in st0.v)i.value=st0.v[name];i.oninput=()=>st0.v[name]=i.value;l.append(i);f.append(l);return i};
+  const nm=fld('Article','name','text',{required:true}),qt=fld('Qté','qty','number',{min:'1',value:'1',required:true}),mt=fld('Matière','mat');
+  const hrs=[['cnc','Nbr H CNC'],['conv','Nbr H Conventionnel'],['tour','Nbr H Tournage'],['aj','Nbr H ajustement']].map(([k,l])=>[k,fld(l+' (par pièce)','h_'+k,'text',{inputMode:'decimal',placeholder:'0'})]);
+  const st=fld('Type STT','stt'),ok=el('button','Ajouter');ok.type='submit';const msg=el('small');f.append(ok,msg);
+  f.onsubmit=async e=>{e.preventDefault();const name=nm.value.trim();if(!name)return;
+    if(arts.some(([,a])=>String(a.name||'').trim().toLowerCase()===name.toLowerCase())&&!f.dataset.sure){f.dataset.sure=1;msg.textContent='Un article porte déjà ce nom. Cliquez encore sur Ajouter pour confirmer.';return}
+    const keys=Object.keys(p.articles||{}).map(k=>parseInt(k.slice(1),10)).filter(n=>!isNaN(n)),k='a'+String(Math.max(0,...keys)+1).padStart(4,'0');
+    const pos=Math.max(0,...arts.map(([,a],i)=>posN(a,i)))+1,ops={},est={};if(mt.value.trim())ops.mat=false;
+    hrs.forEach(([o,i])=>{const h=parseFloat(String(i.value).replace(',','.'));if(h>0){ops[o]=false;est[o]=h}});
+    if(!Object.keys(est).length)Object.keys(OPS).forEach(o=>{if(o!=='stt'&&o!=='mat')ops[o]=false});
+    const art={pos:String(pos),name,qty:String(qt.value||1),mat:mt.value.trim(),sttType:st.value.trim(),dims:'',ops,est};ok.disabled=true;
+    try{if(col)await col.doc(id).update({articles:{[k]:art}});data[id].articles=data[id].articles||{};data[id].articles[k]=art;delete ADD[id];keep();render();say(name+' ajouté au projet '+p.code+' (OF '+p.code+'-'+String(pos).padStart(3,'0')+').')}
+    catch(err){ok.disabled=false;msg.textContent='Article non enregistré. Réessayez.'}};
+  box.append(f);return box}
 async function reload(id,file){
   say('');
   try{
@@ -652,7 +671,7 @@ async function reload(id,file){
 $('q').oninput=()=>render();$('flt').onchange=()=>render();
 $('openall').onclick=()=>{for(const [id,p] of Object.entries(data)){open.add(id);open.add('c:'+(p.client||'Sans client').trim().toLowerCase())}render()};
 $('closeall').onclick=()=>{open.clear();render()};
-$('list').addEventListener('focusout',e=>{if(e.target.matches('input'))setTimeout(refresh)});
+$('list').addEventListener('focusout',e=>{if(e.target.matches('input')&&!e.target.closest('.addart'))setTimeout(refresh)});
 
 $('f').onsubmit=async e=>{
   e.preventDefault();const f=e.target, btn=f.querySelector('button');say('');btn.disabled=true;
