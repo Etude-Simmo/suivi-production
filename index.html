@@ -52,6 +52,7 @@ td span,td select,td progress{display:block;margin:0 auto 4px}td input[type=numb
 #kpipage .kp-bar{height:14px;background:#eef2f6;border-radius:7px;overflow:hidden}#kpipage .kp-bar i{display:block;height:100%;background:#00A19A}#kpipage .kp-bar i.hi{background:#e11d48}#kpipage .kp-r b{font-size:15px}#kpipage .kp-r small{color:#64748b;text-align:right}
 #kpipage .kp-det{margin-top:18px;max-width:900px}#kpipage .kp-det table{width:100%;border-collapse:collapse;background:var(--card)}#kpipage .kp-det th{background:#1d2530;color:#fff;text-align:left;padding:8px}#kpipage .kp-det td{padding:7px 8px;border-top:1px solid var(--line);text-align:left}#kpipage td span{display:inline}#kpipage .ok{color:#059669;font-weight:600}#kpipage .over{color:#e11d48;font-weight:600}
 #list .addart{margin:10px 0}#list .addart summary{cursor:pointer;color:#00A19A;font-weight:700;display:inline-block}#list .addart form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}#list .addart label{display:flex;flex-direction:column;font-size:13px;gap:4px}#list .addart input{width:150px}#list .addart small{flex-basis:100%;color:#b45309}
+#planpage #pl-qa{display:block;margin-top:3px;width:230px;padding:3px 8px;font-size:12px;font-weight:400;border-radius:6px;border:1px solid #cbd5e1}
 #clientpage .cl-tb{display:flex;gap:12px;align-items:center;margin-bottom:12px}#clientpage .cl-tb input{max-width:360px}
 #clientpage .cl-add{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}#clientpage .cl-add label{flex:none}
 #clientpage .cl-card{max-width:700px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto}#clientpage table{width:100%;border-collapse:collapse}#clientpage th{background:#1d2530;color:#fff;text-align:left;padding:10px}#clientpage td{padding:9px 10px;border-top:1px solid var(--line);text-align:left}
@@ -788,7 +789,7 @@ const PLOPS={cnc:'CNC',conv:'Conventionnel',tour:'Tour'},DEFM={conv:'Fraiseuse',
 const q=s=>document.querySelector(s),mod=(a,b)=>((a%b)+b)%b,esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const monday=dt=>{const x=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());x.setDate(x.getDate()-mod(x.getDay()-1,7));return x};
 let T0=monday(new Date());T0.setDate(T0.getDate()-7);const DAYS=84;let ZH=14;
-let V='art',ZM='12',SC={},TASKS={},dr=null,cur=null;
+let PLQ='',V='art',ZM='12',SC={},TASKS={},dr=null,cur=null;
 try{V=localStorage.getItem('planV')||'art';ZM=localStorage.getItem('planZ')||'12'}catch(e){}
 const isH=()=>ZM==='h',Z=()=>+ZM,adm=()=>ROLE==='admin';
 const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -825,13 +826,13 @@ function bar(t,label,top){const{g0,g1,segs}=S(t);if(X(g1)<=0||X(g0)>=W())return'
     if(i>0){const px=Math.max(0,X(segs[i-1][1]));h+=`<div class="pl-link" style="${top!=null?'top:'+(top+11)+'px':'top:50%'};left:${px}px;width:${x-px}px"></div>`}
     h+=`<div class="${cls}" data-t="${esc(t.key)}" style="${tp}left:${x}px;width:${Math.max(4,w)}px" title="${tt}">${i==0?`<div class="pl-fill" style="width:${pc}%"></div><span><b class="pl-k">${t.op==='cnc'?'CNC':t.op==='tour'?'TOUR':'CONV'}</b>${t.done?'✓ ':''}${esc(label)}${isH()?' · '+fh(t.h):''}${t.done?' · terminé':''}</span>`:''}</div>`});return h}
 function wn(dt){const t=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)}
-function hdr(lbl){let h='';
+function hdr(lbl,tall){let h='';
   if(isH()){for(let n=0;n<DAYS;n++){const wd=mod(n,7),we=wd>=5,ov=isOv(n);
     h+=`<div class="pl-wk pl-dh${we?' we':''}${ov?' ov':''}" data-n="${n}" style="left:${n*24*ZH}px;width:${24*ZH}px;height:20px;font-weight:700;border-left:${wd==0?2:1}px solid #94a3b8">${fd(n)}${wd==0?' · S'+wn(new Date(ds(n)+'T00:00')):''}${we?(ov?' · ouvert exceptionnellement':adm()?' · cliquer pour ouvrir':' · fermé'):''}</div>`;
     (wd==5&&!ov?[[0,6,'pl-sh3','P3'],[6,13,'pl-sh1','Samedi 6–13']]:[[0,6,'pl-sh3','P3'],[6,14,'pl-sh1','Poste 1'],[14,22,'pl-sh2','Poste 2'],[22,24,'pl-sh3','P3']]).forEach(([a,b,c,l])=>{const g=n*24;if(open(g+a)||open(g+b-1))h+=`<div class="pl-sh ${c}" style="left:${(g+a)*ZH}px;width:${(b-a)*ZH}px">${l}</div>`});
     for(let i=0;i<24;i+=2)h+=`<div class="pl-hr" style="left:${(n*24+i)*ZH}px;width:${2*ZH}px">${i}h</div>`}}
   else for(let i=0;i<DAYS;i+=7){const dt=new Date(ds(i)+'T00:00');h+=`<div class="pl-wk" style="left:${i*Z()}px;width:${7*Z()}px">S${wn(dt)} · ${dt.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'})}</div>`}
-  return`<div class="pl-row pl-hdr" style="height:${isH()?54:30}px"><div class="pl-lab">${lbl}</div><div class="pl-tl" style="width:${W()}px">${h}</div></div>`}
+  return`<div class="pl-row pl-hdr" style="height:${isH()?54:tall?52:30}px"><div class="pl-lab">${lbl}</div><div class="pl-tl" style="width:${W()}px">${h}</div></div>`}
 const gbg=()=>isH()?`background-image:linear-gradient(to right,#94a3b8 1px,transparent 1px),linear-gradient(to right,#eef2f6 1px,transparent 1px);background-size:${24*ZH}px 100%,${2*ZH}px 100%`:`background-image:linear-gradient(to right,#e2e8f0 1px,transparent 1px);background-size:${7*Z()}px 100%`;
 const tl=(inner,grid=true)=>`<div class="pl-tl" style="width:${W()}px;${grid?gbg():''}">${inner}</div>`;
 function closed(top){let h='',a=null;for(let g=0;g<=DAYS*24;g++){const o=g==DAYS*24||open(g);if(!o&&a==null)a=g;if(o&&a!=null){h+=`<div class="pl-off" style="top:${top}px;left:${X(a)+270}px;width:${X(g)-X(a)}px"></div>`;a=null}}return h}
@@ -850,9 +851,10 @@ function renderPlan(){
   const sl=q('#pl-cd')?.scrollLeft,st=q('#pl-cd')?.scrollTop;let h='';
   // Jour view: 2 full days fill the visible width
   const oz=ZH;ZH=Math.max(14,((q('#pl-out').clientWidth||1200)-272)/48);
-  if(V==='art'){h+=hdr('Client › Projet › Article');
+  const qa=PLQ.trim().toLowerCase(),hitA=t=>!qa||[t.of,t.a.name,t.p.code,t.p.name].join(' ').toLowerCase().includes(qa);
+  if(V==='art'){h+=hdr(`Client › Projet › Article <input id="pl-qa" type="search" placeholder="Rechercher un article…" aria-label="Rechercher un article" value="${esc(PLQ)}">`,1);
     const projs=Object.entries(data).filter(([,p])=>!livd(p)).sort((a,b)=>(a[1].client||'').localeCompare(b[1].client||'','fr',{sensitivity:'base'})||String(a[1].due).localeCompare(String(b[1].due)));let lc=null;
-    for(const [id,p] of projs){const arts=Object.entries(p.articles||{}).sort((a,b)=>a[0].localeCompare(b[0])).map(([k])=>all.filter(t=>t.id===id&&t.k===k&&vis(t)&&(t.s||!t.done))).filter(x=>x.length);if(!arts.length)continue;
+    for(const [id,p] of projs){const arts=Object.entries(p.articles||{}).sort((a,b)=>a[0].localeCompare(b[0])).map(([k])=>all.filter(t=>t.id===id&&t.k===k&&vis(t)&&hitA(t)&&(t.s||!t.done))).filter(x=>x.length);if(!arts.length)continue;
       const cl=(p.client||'Sans client').trim();if(cl!==lc){lc=cl;h+=`<div class="pl-row pl-cli" style="height:30px"><div class="pl-lab">${esc(cl)}</div>${tl('',false)}</div>`}
       h+=`<div class="pl-row pl-grp" style="height:30px"><div class="pl-lab">${esc(p.code)} · ${esc(p.name)}</div>${tl(`<div class="pl-liv" style="left:${X((d(p.due)+1)*24)}px" title="Livraison prévue ${esc(p.due)}"></div>`)}</div>`;
       for(const ts of arts){const a=ts[0].a,pl=ts.filter(t=>t.s),np=ts.filter(t=>!t.s);
@@ -871,7 +873,7 @@ function renderPlan(){
         blk+=`<div class="pl-row pl-grp" style="height:34px${over?';background:#fff5f6':''}"><div class="pl-lab" style="flex-direction:row;align-items:center;gap:8px"><b style="font-size:14px">${m||'CNC non affectée'}</b><small>${m?(isH()?'charge par poste':'charge par semaine'):'choisissez une machine'}</small></div>${tl(wk,false)}</div>`;
         blk+=`<div class="pl-row" data-m="${esc(m)}" style="height:${Math.max(1,lanes.length)*28+12}px"><div class="pl-lab"><small>${ts.length} opération(s) planifiée(s)</small></div>${tl(ts.map(t=>bar(t,t.p.code+' '+t.a.name,6+t._l*28)).join(''))}</div>`}
       if(blk)h+=`<div class="pl-row pl-typ" style="height:28px"><div class="pl-lab">${title}</div>${tl('',false)}</div>`+blk}}
-  out.innerHTML=`<div class="pl-card" id="pl-cd"><div class="pl-g">${h}${closed(isH()?54:30)}<div class="pl-now" style="left:${X(NOW())+270}px"></div></div></div>`;
+  out.innerHTML=`<div class="pl-card" id="pl-cd"><div class="pl-g">${h}${closed(isH()?54:V==='art'?52:30)}<div class="pl-now" style="left:${X(NOW())+270}px"></div></div></div>`;
   const cd=q('#pl-cd');if(sl!=null){cd.scrollLeft=sl*ZH/oz;cd.scrollTop=st}else cd.scrollLeft=isH()?Math.floor(NOW()/24)*24*ZH:Math.max(0,X(NOW())-7*Z());
   cd.addEventListener('scroll',plLbl,{passive:true});plLbl();
 }
@@ -897,7 +899,8 @@ function plGo(dir){if(!isH()){T0.setDate(T0.getDate()+dir*28);q('#pl-out').inner
   q('#pl-cd').scrollLeft=n*24*ZH;plLbl()}
 q('#pl-prev').onclick=()=>plGo(-1);q('#pl-next').onclick=()=>plGo(1);
 q('#pl-today').onclick=()=>{T0=monday(new Date());T0.setDate(T0.getDate()-7);q('#pl-out').innerHTML='';renderPlan()};
-q('#pl-fc').onchange=q('#pl-fm').onchange=()=>renderPlan();setBtns();
+q('#pl-fc').onchange=q('#pl-fm').onchange=()=>renderPlan();
+q('#pl-out').addEventListener('input',e=>{if(e.target.id!=='pl-qa')return;PLQ=e.target.value;const c=e.target.selectionStart;keepScroll(renderPlan);const i=q('#pl-qa');if(i){i.focus();try{i.setSelectionRange(c,c)}catch(_){}}});setBtns();
 const og=(l,arr,sel)=>{const g=document.createElement('optgroup');g.label=l;arr.forEach(m=>g.appendChild(new Option(m,m)));sel.appendChild(g)};
 og('CNC',MC,q('#pl-fm'));og('Conventionnel',MV,q('#pl-fm'));
 for(let i=0;i<24;i++)q('#pl-psh').add(new Option(i+' h',i));for(let i=0;i<60;i+=5){q('#pl-psm').add(new Option(String(i).padStart(2,'0')+' min',i));q('#pl-pdm').add(new Option(String(i).padStart(2,'0')+' min',i))}
