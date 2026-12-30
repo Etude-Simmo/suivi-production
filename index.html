@@ -839,7 +839,9 @@ function openH(a,b,cv){let n=0;for(let g=a;g<b;g+=.5)if(open(g,cv))n+=.5;return 
 function renderPlan(){
   const out=q('#pl-out');if(!out)return;SC={};q('#planpage').classList.toggle('adm',adm());q('#planpage').classList.toggle('op',!adm());
   if(window.PLLOCK){q('#pl-fm').value=window.PLLOCK;q('#pl-fm').disabled=true}else q('#pl-fm').disabled=false;
-  const all=collect(),fc=q('#pl-fc').value,fm=q('#pl-fm').value;
+  // delivered projects (every article has a real delivery date) leave the planning; their plan stays for the KPI
+  const livd=p=>{const a=Object.values(p.articles||{});return a.length>0&&a.every(x=>x.dates?.liv)};
+  const all=collect().filter(t=>!livd(t.p)),fc=q('#pl-fc').value,fm=q('#pl-fm').value;
   const clients=[...new Set(Object.values(data).map(p=>(p.client||'Sans client').trim()))].sort((a,b)=>a.localeCompare(b,'fr'));
   const fcs=q('#pl-fc');if(fcs.options.length-1!==clients.length){fcs.length=1;clients.forEach(c=>fcs.add(new Option(c,c)));fcs.value=clients.includes(fc)?fc:''}
   const vis=t=>(!fc||(t.p.client||'Sans client').trim()===fc)&&(!fm||onM(t,fm));
@@ -849,7 +851,7 @@ function renderPlan(){
   // Jour view: 2 full days fill the visible width
   const oz=ZH;ZH=Math.max(14,((q('#pl-out').clientWidth||1200)-272)/48);
   if(V==='art'){h+=hdr('Client › Projet › Article');
-    const projs=Object.entries(data).sort((a,b)=>(a[1].client||'').localeCompare(b[1].client||'','fr',{sensitivity:'base'})||String(a[1].due).localeCompare(String(b[1].due)));let lc=null;
+    const projs=Object.entries(data).filter(([,p])=>!livd(p)).sort((a,b)=>(a[1].client||'').localeCompare(b[1].client||'','fr',{sensitivity:'base'})||String(a[1].due).localeCompare(String(b[1].due)));let lc=null;
     for(const [id,p] of projs){const arts=Object.entries(p.articles||{}).sort((a,b)=>a[0].localeCompare(b[0])).map(([k])=>all.filter(t=>t.id===id&&t.k===k&&vis(t)&&(t.s||!t.done))).filter(x=>x.length);if(!arts.length)continue;
       const cl=(p.client||'Sans client').trim();if(cl!==lc){lc=cl;h+=`<div class="pl-row pl-cli" style="height:30px"><div class="pl-lab">${esc(cl)}</div>${tl('',false)}</div>`}
       h+=`<div class="pl-row pl-grp" style="height:30px"><div class="pl-lab">${esc(p.code)} · ${esc(p.name)}</div>${tl(`<div class="pl-liv" style="left:${X((d(p.due)+1)*24)}px" title="Livraison prévue ${esc(p.due)}"></div>`)}</div>`;
