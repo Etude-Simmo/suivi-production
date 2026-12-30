@@ -970,7 +970,9 @@ q('#eq-prev').onclick=()=>{M=new Date(M.getFullYear(),M.getMonth()-1,1);renderEq
 q('#eq-next').onclick=()=>{M=new Date(M.getFullYear(),M.getMonth()+1,1);renderEq()};
 // Print on one A4 landscape page: page rule only while printing this page, content zoomed to fit 281×194 mm (8 mm margins)
 q('#eq-print').onclick=()=>{const b=document.body,pg=q('#eqpage'),st=document.createElement('style');st.textContent='@page{size:A4 landscape;margin:8mm}';document.head.append(st);
-  b.classList.add('eq-print');pg.style.zoom='';const z=Math.min(1,(194*96/25.4)*.92/pg.scrollHeight,(281*96/25.4)/pg.scrollWidth);pg.style.zoom=z;
-  window.print();b.classList.remove('eq-print');pg.style.zoom='';st.remove()};
+  b.classList.add('eq-print');pg.style.zoom='';const W=281*96/25.4,H=194*96/25.4*.97;let z=1;
+  // shrink to fit the height, and widen by the same factor so the page width stays full
+  for(let i=0;i<4;i++){pg.style.setProperty('width',W/z+'px','important');z=Math.min(1,z*H/(pg.scrollHeight*z))}pg.style.setProperty('width',W/z+'px','important');pg.style.zoom=z;
+  window.print();b.classList.remove('eq-print');pg.style.zoom='';pg.style.removeProperty('width');st.remove()};
 })();
 </script></body></html>
