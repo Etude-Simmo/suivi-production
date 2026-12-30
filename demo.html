@@ -223,7 +223,8 @@ progress{accent-color:var(--blue)}
 #eqpage .eq-team form{display:flex;gap:6px;margin-top:8px}#eqpage .eq-team form input{flex:1}
 @media(max-width:900px){#eqpage .eq-foot,#eqpage .eq-team{grid-template-columns:1fr}}
 body.role-op #eqpage .eq-edit{display:none!important}
-@media print{body.eq-print #side,body.eq-print #top,body.eq-print .eq-noprint,body.eq-print #msg{display:none!important}body.eq-print main{display:block!important}body.eq-print #eqpage table{min-width:0;font-size:11px}body.eq-print .eq-free{display:none}}
+@media print{body.eq-print #side,body.eq-print #top,body.eq-print .eq-noprint,body.eq-print #msg,body.eq-print #demob{display:none!important}body.eq-print main{display:block!important;padding:0!important;margin:0!important}body.eq-print #page>*:not(#body),body.eq-print #body>*:not(#eqpage){display:none!important}body.eq-print #page,body.eq-print #body{padding:0!important;margin:0!important}body.eq-print #eqpage{position:absolute;left:0;top:0}}
+body.eq-print #eqpage{width:1062px!important;padding:0!important;margin:0!important;background:#fff}body.eq-print #eqpage .eq-noprint,body.eq-print #eqpage select,body.eq-print #eqpage button,body.eq-print #eqpage .eq-free,body.eq-print #eqpage .eq-edit{display:none!important}body.eq-print #eqpage table{min-width:0;font-size:11px}body.eq-print #eqpage td,body.eq-print #eqpage th{padding:4px 6px!important}body.eq-print #eqpage textarea{height:46px;min-height:0;resize:none}body.eq-print #eqpage .eq-foot{display:grid!important;grid-template-columns:2fr 1fr;gap:10px;margin-top:8px}body.eq-print #eqpage .eq-foot .eq-box{margin:0!important}body.eq-print #eqpage tr,body.eq-print #eqpage .eq-hd{break-inside:avoid}
 
 body.role-op #side nav a[href="#production"],body.role-op #newp,body.role-op .del,body.role-op #backup,body.role-op #bar,body.role-op #list{display:none!important}
 
@@ -1010,6 +1011,9 @@ q('#eq-obs').oninput=ev=>{if(!adm())return;eq().obs[iso(M).slice(0,7)]=ev.target
 q('#eq-sign').oninput=ev=>{if(!adm())return;eq().sign[iso(M).slice(0,7)]=ev.target.value;persist()};
 q('#eq-prev').onclick=()=>{M=new Date(M.getFullYear(),M.getMonth()-1,1);renderEq()};
 q('#eq-next').onclick=()=>{M=new Date(M.getFullYear(),M.getMonth()+1,1);renderEq()};
-q('#eq-print').onclick=()=>{document.body.classList.add('eq-print');window.print();document.body.classList.remove('eq-print')};
+// Print on one A4 landscape page: page rule only while printing this page, content zoomed to fit 281×194 mm (8 mm margins)
+q('#eq-print').onclick=()=>{const b=document.body,pg=q('#eqpage'),st=document.createElement('style');st.textContent='@page{size:A4 landscape;margin:8mm}';document.head.append(st);
+  b.classList.add('eq-print');pg.style.zoom='';const z=Math.min(1,(194*96/25.4)*.92/pg.scrollHeight,(281*96/25.4)/pg.scrollWidth);pg.style.zoom=z;
+  window.print();b.classList.remove('eq-print');pg.style.zoom='';st.remove()};
 })();
 </script></body></html>
